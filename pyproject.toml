@@ -1,0 +1,8 @@
+[project]
+name = "climat-lacote"
+version = "0.1.0"
+description = "Indicateurs climatiques locaux de La Côte à partir de l'open data MétéoSuisse"
+license = "EUPL-1.2"
+requires-python = ">=3.12"
+# Aucune dépendance pour l'instant : bibliothèque standard uniquement.
+dependencies = []

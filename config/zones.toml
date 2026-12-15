@@ -1,0 +1,31 @@
+# Zones affichées sur le site (décision du 15 décembre 2026)
+# Chaque zone utilise sa propre station de température. Les stations ne sont jamais moyennées entre elles.
+# Les stations de complément servent uniquement à la pluie et à la neige.
+
+[reference]
+# Période de référence commune pour comparer les stations (anomalies, normales)
+common = [1981, 2010]
+# Références supplémentaires, Genève seulement (série homogénéisée NBCN)
+geneve_preindustrial = [1871, 1900]
+geneve_wmo = [1961, 1990]
+
+[[zones]]
+id = "lac-ouest"
+name = "Lac ouest"
+temperature = "GVE"
+temperature_source = "nbcn"   # série homogénéisée
+precip_snow = ["GEA", "JUS"]
+
+[[zones]]
+id = "centre"
+name = "Centre et lac"
+temperature = "CGI"
+temperature_source = "smn"    # série brute, non homogénéisée
+precip_snow = ["MAC"]
+
+[[zones]]
+id = "jura"
+name = "Jura"
+temperature = "DOL"
+temperature_source = "smn"    # série brute, non homogénéisée
+precip_snow = ["LON", "CUE", "BIO"]

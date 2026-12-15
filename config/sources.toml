@@ -1,0 +1,68 @@
+# Sources de données de Climat La Côte
+# Toutes les données viennent de l'open data MétéoSuisse (« Source : MétéoSuisse »),
+# servi par l'API STAC de l'infrastructure fédérale de géodonnées.
+# Les codes de station s'écrivent en majuscules ici ; l'API les veut en minuscules.
+
+[api]
+stac_root = "https://data.geo.admin.ch/api/stac/v1"
+user_agent = "climat-lacote/0.1 (+https://github.com/rmcd0/climat-lacote)"
+timeout_s = 60
+max_retries = 4
+
+# ---------------------------------------------------------------------------
+# Collections utilisées
+# Pour chaque collection : les stations retenues et les fichiers à récupérer.
+# « files » = suffixes des fichiers par station :
+#   d_historical  valeurs journalières, du début au 31 décembre de l'an dernier
+#   d_recent      valeurs journalières, du 1er janvier à hier
+#   m, y          valeurs mensuelles et annuelles (fichier unique)
+# Les fichiers horaires (h) et 10 minutes (t) ne sont pas utilisés.
+# ---------------------------------------------------------------------------
+
+[collections.smn]
+id = "ch.meteoschweiz.ogd-smn"
+title = "Stations automatiques (SwissMetNet)"
+stations = ["GVE", "CGI", "DOL"]
+files = ["d_historical", "d_recent", "m", "y"]
+params_daily = ["tre200d0", "tre200dn", "tre200dx", "rre150d0", "sre000d0", "ure200d0", "htoautd0"]
+
+[collections.nbcn]
+id = "ch.meteoschweiz.ogd-nbcn"
+title = "Séries homogénéisées (NBCN)"
+stations = ["GVE"]
+files = ["d_historical", "d_recent", "m", "y"]
+params_daily = ["tre200d0", "tre200dn", "tre200dx", "rre150d0", "sre000d0"]
+
+[collections.nbcn_precip]
+id = "ch.meteoschweiz.ogd-nbcn-precip"
+title = "Pluie homogénéisée (NBCN-précip)"
+stations = ["LON"]
+files = ["d_historical", "d_recent", "m", "y"]
+params_daily = ["rre150d0"]
+
+[collections.nime]
+id = "ch.meteoschweiz.ogd-nime"
+title = "Réseau manuel pluie et neige"
+stations = ["GVE", "GEA", "JUS", "MAC", "LON", "CUE", "BIO"]
+files = ["d_historical", "d_recent", "m", "y"]
+params_daily = ["rre150d0", "hns000d0", "hto000d0"]
+
+[collections.ch2025]
+id = "ch.meteoschweiz.ogd-climate-scenarios-ch2025"
+title = "Scénarios climatiques CH2025 (DAILY-LOCAL)"
+stations = ["GVE", "CGI", "DOL", "LON"]
+# Pas de téléchargement des séries à ce stade : l'inventaire liste seulement les fichiers disponibles.
+files = []
+params_daily = []
+
+# ---------------------------------------------------------------------------
+# Stations écartées pour la température, gardées dans l'inventaire pour vérification
+# (Bière : température annoncée depuis 2009 seulement ; St-Prex : vent seulement)
+# ---------------------------------------------------------------------------
+
+[collections.smn_check]
+id = "ch.meteoschweiz.ogd-smn"
+title = "Stations écartées, à vérifier"
+stations = ["BIE", "PRE"]
+files = ["d_historical", "d_recent"]
+params_daily = ["tre200d0", "rre150d0"]

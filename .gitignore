@@ -24,3 +24,6 @@ Thumbs.db
 
 # Secrets éventuels
 .env
+
+# Rapports générés (publiés comme artefacts GitHub Actions)
+report/

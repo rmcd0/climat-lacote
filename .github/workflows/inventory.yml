@@ -1,0 +1,46 @@
+# Inventaire réel des données MétéoSuisse pour Climat La Côte.
+# Lancement manuel uniquement : onglet Actions → Inventaire des données → Run workflow.
+# Résultat : le rapport s'affiche dans le résumé de l'exécution,
+# et report/inventory.md + inventory.json sont téléchargeables comme artefact.
+
+name: Inventaire des données
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: inventory
+  cancel-in-progress: false
+
+jobs:
+  inventory:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Installer Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+
+      - name: Tests
+        run: python -m unittest discover -s tests -v
+
+      - name: Inventaire
+        run: python -m pipeline.inventory
+
+      - name: Publier le rapport
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: inventaire
+          path: report/
+          retention-days: 90
+          if-no-files-found: warn
