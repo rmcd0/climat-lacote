@@ -97,6 +97,13 @@ class TestCompare(unittest.TestCase):
         self.assertEqual((r["years_compared"], r["ok"]), (2, False))
         self.assertEqual(r["mismatches"], [{"year": 2001, "ours": 7, "official": 8, "diff": -1}])
 
+    def test_known_differences(self):
+        r = compare({1960: 24, 1961: 10}, {1960: 13, 1961: 10}, tolerance=0, known={1960: "raison"})
+        self.assertTrue(r["ok"])
+        self.assertEqual(r["known_differences"][0]["year"], 1960)
+        r = compare({1960: 24, 1961: 11}, {1960: 13, 1961: 10}, tolerance=0, known={1960: "raison"})
+        self.assertFalse(r["ok"])  # un nouvel écart fait toujours échouer
+
     def test_tolerance(self):
         self.assertTrue(compare({2000: 10.04}, {2000: 10.0}, tolerance=0.05)["ok"])
         self.assertFalse(compare({}, {2000: 10.0}, tolerance=0.05)["ok"])  # rien à comparer = échec

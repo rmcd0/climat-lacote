@@ -140,19 +140,26 @@ def aggregate(
     return {"values": values, "excluded": excluded}
 
 
-def compare(ours: dict[int, float], official: dict[int, float], tolerance: float) -> dict:
+def compare(ours: dict[int, float], official: dict[int, float], tolerance: float,
+            known: dict[int, str] | None = None) -> dict:
+    """Compare deux séries annuelles. « known » : écarts connus et documentés (année → raison),
+    signalés à part ; tout autre écart fait échouer la validation."""
+    known = known or {}
     years = sorted(set(ours) & set(official))
-    diffs = [
+    all_diffs = [
         {"year": y, "ours": ours[y], "official": official[y], "diff": round(ours[y] - official[y], 4)}
         for y in years
         if abs(ours[y] - official[y]) > tolerance + 1e-9
     ]
+    diffs = [d for d in all_diffs if d["year"] not in known]
+    known_hit = [{**d, "reason": known[d["year"]]} for d in all_diffs if d["year"] in known]
     return {
         "years_compared": len(years),
         "first": years[0] if years else None,
         "last": years[-1] if years else None,
         "tolerance": tolerance,
         "mismatches": diffs,
+        "known_differences": known_hit,
         "ok": bool(years) and not diffs,
     }
 
@@ -233,12 +240,17 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
         vlist = ind.get("validate", [])
         for v in vlist if isinstance(vlist, list) else [vlist]:
             vkey = f"{iid} ({v['station']})"
-            ours = res["series"].get(v["station"], {}).get("values", {})
             official = None
             try:
+                if "recompute" in v:
+                    # contrôle de cohérence : notre calcul depuis les jours, face à la valeur officielle publiée
+                    ours = compute_series({**v["recompute"], "station": v["station"]})["values"]
+                else:
+                    ours = res["series"].get(v["station"], {}).get("values", {})
                 official = store.yearly(v["collection"], v["station"], v["param"])
+                known = {int(k): r for k, r in v.get("known_differences", {}).items()}
                 validations[vkey] = {"station": v["station"], "param": v["param"],
-                                     **compare(ours, official, v["tolerance"])}
+                                     **compare(ours, official, v["tolerance"], known)}
             except (FileNotFoundError, OSError, ValueError) as e:
                 errors.append(f"{vkey}/validation: {e}")
                 validations[vkey] = {"station": v["station"], "param": v["param"], "ok": False, "error": str(e)}
@@ -285,17 +297,21 @@ def report_md(out: dict, validations: dict, errors: list[str], diagnostics: dict
     if errors:
         L += ["## Erreurs", ""] + [f"- {e}" for e in errors] + [""]
     L += ["## Validation contre les valeurs officielles MétéoSuisse", "",
-          "| Indicateur | Officiel | Années comparées | Tolérance | Écarts | Résultat |",
-          "|---|---|---|---|---|---|"]
+          "| Indicateur | Officiel | Années comparées | Tolérance | Écarts | Écarts connus | Résultat |",
+          "|---|---|---|---|---|---|---|"]
     for iid, v in validations.items():
         if "error" in v:
-            L.append(f"| {iid} | `{v['param']}` | — | — | — | erreur : {v['error']} |")
+            L.append(f"| {iid} | `{v['param']}` | — | — | — | — | erreur : {v['error']} |")
             continue
         span = f"{v['first']}–{v['last']} ({v['years_compared']})" if v["years_compared"] else "aucune"
         L.append(f"| {iid} | `{v['param']}` | {span} | {v['tolerance']} | {len(v['mismatches'])} | "
-                 f"{'OK' if v['ok'] else 'ÉCHEC'} |")
+                 f"{len(v.get('known_differences', []))} | {'OK' if v['ok'] else 'ÉCHEC'} |")
     L.append("")
     for iid, v in validations.items():
+        if v.get("known_differences"):
+            L += [f"### Écarts connus : {iid}", "", "| Année | Nous | Officiel | Raison |", "|---|---|---|---|"]
+            L += [f"| {m['year']} | {m['ours']} | {m['official']} | {m['reason']} |" for m in v["known_differences"]]
+            L.append("")
         if v.get("mismatches"):
             L += [f"### Écarts : {iid}", "", "| Année | Nous | Officiel | Différence |", "|---|---|---|---|"]
             L += [f"| {m['year']} | {m['ours']} | {m['official']} | {m['diff']:+} |" for m in v["mismatches"][:30]]
