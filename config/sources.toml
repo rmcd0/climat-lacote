@@ -31,14 +31,21 @@ id = "ch.meteoschweiz.ogd-nbcn"
 title = "Séries homogénéisées (NBCN)"
 stations = ["GVE"]
 files = ["d_historical", "d_recent", "m", "y"]
-params_daily = ["tre200d0", "tre200dn", "tre200dx", "rre150d0", "sre000d0"]
+# Codes propres aux séries homogénéisées (« ths… »), différents de ceux des stations automatiques.
+# Valeurs journalières « dérivées statistiquement » de la correction mensuelle (cf. documentation).
+params_daily = ["ths200d0", "ths200dn", "ths200dx"]
+# Indicateurs annuels officiels calculés par MétéoSuisse sur la série homogénéisée
+params_yearly = ["ths200y0", "ths25xy0", "ths30xy0", "ths35xy0", "ths20ny0", "ths00ny0", "ths00xy0",
+                 "rhs150y0", "rhsdryyx", "shs000y0"]
 
 [collections.nbcn_precip]
 id = "ch.meteoschweiz.ogd-nbcn-precip"
 title = "Pluie homogénéisée (NBCN-précip)"
 stations = ["LON"]
-files = ["d_historical", "d_recent", "m", "y"]
-params_daily = ["rre150d0"]
+# Série homogénéisée publiée seulement en mensuel et annuel ; le journalier brut est dans « nime ».
+files = ["m", "y"]
+params_daily = []
+params_yearly = ["rhs150y0", "rhs001y0", "rhsdryyx"]
 
 [collections.nime]
 id = "ch.meteoschweiz.ogd-nime"

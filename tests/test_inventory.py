@@ -39,6 +39,14 @@ class TestParsing(unittest.TestCase):
         self.assertEqual(cov["htoautd0"]["status"], "colonne vide (non mesuré)")
         self.assertEqual(cov["sre000d0"]["status"], "colonne absente")
 
+    def test_yearly_coverage(self):
+        rows = [{"reference_timestamp": f"01.01.{y} 00:00", "ths200y0": "" if y in (1990, 1991) else "10.1"}
+                for y in range(1864, 2026)]
+        c = daily_coverage(rows, ["ths200y0"], yearly=True)["ths200y0"]
+        self.assertEqual((c["first"], c["last"]), ("1864-01-01", "2025-01-01"))
+        self.assertEqual((c["missing_days"], c["longest_gap_days"], c["gap_unit"]), (2, 2, "an"))
+        self.assertEqual(c["longest_gap_start"], "1990-01-01")
+
     def test_station_file_matching(self):
         assets = {
             "ogd-smn_gve_d_historical.csv": Asset("a", "u1", None, None),
