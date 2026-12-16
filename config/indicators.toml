@@ -33,12 +33,21 @@ id = "temp_moyenne_annuelle"
 name = "Température moyenne annuelle"
 unit = "°C"
 aggregation = "mean"
+# Genève : moyenne annuelle homogénéisée officielle, utilisée telle quelle (« yearly »).
+# Validation du 16.12.2026 : la moyenne de nos valeurs journalières homogénéisées dépasse
+# systématiquement l'officielle de 0,05 à 0,11 °C, car MétéoSuisse homogénéise au mois et ne fait
+# que dériver statistiquement les jours. L'officielle fait foi.
+# Changins et La Dôle : calculées depuis les jours, validées contre les moyennes annuelles officielles
+# (publiées à 0,1 °C près, d'où la tolérance de 0,05).
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200d0", start = 1864, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths200y0", start = 1864, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200d0", start = 1965 },
   { station = "DOL", collection = "smn",  param = "tre200d0", start = 1973 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths200y0", tolerance = 0.05 }
+validate = [
+  { station = "CGI", collection = "smn", param = "tre200y0", tolerance = 0.051 },
+  { station = "DOL", collection = "smn", param = "tre200y0", tolerance = 0.051 },
+]
 
 [[indicators]]
 id = "jours_ete"
@@ -184,13 +193,22 @@ name = "Plus longue période sèche (jours consécutifs < 1 mm)"
 unit = "jours"
 aggregation = "longest_run"
 condition = { var = "precip", op = "<", threshold = 1.0 }
-# Période à cheval sur deux années : comptée dans l'année où elle se termine (à caler sur la règle
-# MétéoSuisse grâce à la validation ci-dessous).
+# Validation du 16.12.2026 : 11 années sur 67 diffèrent de MétéoSuisse, dans les deux sens.
+# Règle à caler : année d'attribution d'une période à cheval sur deux années (run_boundary) et
+# source des données. Les variantes « diagnose » sont calculées et comparées à chaque exécution.
+run_boundary = "end"
 series = [
   { station = "GVE", collection = "nime", param = "rre150d0", start = 1959 },
   { station = "CGI", collection = "smn",  param = "rre150d0", start = 1965 },
 ]
 validate = { station = "GVE", collection = "nbcn", param = "rhsdryyx", tolerance = 0 }
+diagnose = [
+  { run_boundary = "split" },
+  { run_boundary = "start" },
+  { collection = "smn" },
+  { collection = "smn", run_boundary = "split" },
+  { collection = "smn", run_boundary = "start" },
+]
 
 # ---------------------------------------------------------------------------
 # Neige (relevés manuels de neige fraîche, 6 h UTC)

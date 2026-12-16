@@ -60,6 +60,16 @@ class TestAggregate(unittest.TestCase):
         r = aggregate(s, "longest_run", condition={"op": "<", "threshold": 1.0}, **COMMON)
         self.assertEqual(r["values"], {2019: 4, 2020: 10})
 
+    def test_dry_run_boundary_rules(self):
+        s = {**year_series(2019, 5.0), **year_series(2020, 5.0)}
+        for i in range(10):  # 26.12.2019 → 04.01.2020 : 6 jours en 2019, 4 en 2020
+            s[date(2019, 12, 26) + timedelta(days=i)] = 0.0
+        cond = {"op": "<", "threshold": 1.0}
+        get = lambda rb: aggregate(s, "longest_run", condition=cond, run_boundary=rb, **COMMON)["values"]  # noqa: E731
+        self.assertEqual(get("end"), {2019: 0, 2020: 10})  # année sans période sèche = 0
+        self.assertEqual(get("start"), {2019: 10, 2020: 0})
+        self.assertEqual(get("split"), {2019: 6, 2020: 4})
+
     def test_dry_run_broken_by_missing_day(self):
         s = year_series(2021, 0.0)
         del s[date(2021, 7, 1)]  # un trou coupe la série

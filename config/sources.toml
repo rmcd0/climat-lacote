@@ -25,6 +25,8 @@ title = "Stations automatiques (SwissMetNet)"
 stations = ["GVE", "CGI", "DOL"]
 files = ["d_historical", "d_recent", "m", "y"]
 params_daily = ["tre200d0", "tre200dn", "tre200dx", "rre150d0", "sre000d0", "ure200d0", "htoautd0"]
+# Valeurs annuelles officielles (non homogénéisées), pour valider nos calculs à Changins et La Dôle
+params_yearly = ["tre200y0", "sre000y0", "rre150y0"]
 
 [collections.nbcn]
 id = "ch.meteoschweiz.ogd-nbcn"

@@ -33,7 +33,9 @@ class TestConfig(unittest.TestCase):
         for i in self.ind["indicators"]:
             extra = i.get("official_long", [])
             extra = extra if isinstance(extra, list) else [extra]
-            for s in i["series"] + extra + ([i["validate"]] if "validate" in i else []):
+            val = i.get("validate", [])
+            val = val if isinstance(val, list) else [val]
+            for s in i["series"] + extra + val:
                 self._check_series(i["id"], s)
 
     def test_counts_have_condition(self):

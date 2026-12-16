@@ -67,6 +67,7 @@ def aggregate(
     last_complete: date,
     min_pct: float,
     scale: float = 1.0,
+    run_boundary: str = "end",
 ) -> dict:
     """Renvoie {"values": {période: valeur}, "excluded": {période: raison}}."""
     by_period: dict[int, list[tuple[date, float]]] = {}
@@ -83,24 +84,30 @@ def aggregate(
     if aggregation == "longest_run":
         # Une série s'arrête à un jour qui ne remplit pas la condition ou à un jour manquant
         # (règle prudente : un trou n'est jamais compté comme sec).
-        run, last_ok = 0, None
+        # run_boundary : « end » = série attribuée à l'année où elle se termine ;
+        # « start » = à l'année où elle commence ; « split » = coupée au 31 décembre.
+        state = {"run": 0, "first": None, "last": None}
 
         def close() -> None:
-            if run and last_ok is not None:
-                p = period_of(last_ok, season)
-                runs_by_period[p] = max(runs_by_period.get(p, 0), run)
+            if state["run"]:
+                anchor = state["first"] if run_boundary == "start" else state["last"]
+                p = period_of(anchor, season)
+                runs_by_period[p] = max(runs_by_period.get(p, 0), state["run"])
+            state.update(run=0, first=None, last=None)
 
         for d in sorted(daily):
-            contiguous = last_ok is not None and (d - last_ok).days == 1
+            last = state["last"]
+            contiguous = last is not None and (d - last).days == 1
+            if run_boundary == "split" and contiguous and period_of(d, season) != period_of(last, season):
+                contiguous = False
             if test(daily[d]):
                 if not contiguous:
                     close()
-                    run = 0
-                run += 1
-                last_ok = d
+                    state["first"] = d
+                state["run"] += 1
+                state["last"] = d
             else:
                 close()
-                run, last_ok = 0, None
         close()
 
     values: dict[int, float] = {}
@@ -167,20 +174,24 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
 
     out: dict = {"indicators": {}}
     validations: dict = {}
+    diagnostics: dict = {}
     errors: list[str] = []
 
     for ind in cfg["indicators"]:
         iid = ind["id"]
         print(f"== {iid}", flush=True)
         res: dict = {"name": ind["name"], "unit": ind["unit"], "series": {}, "official_long": {}}
-        for s in ind["series"]:
-            st = s["station"]
-            try:
-                daily = store.daily(s["collection"], st, s["param"])
-            except (FileNotFoundError, OSError, ValueError) as e:
-                errors.append(f"{iid}/{st}: {e}")
-                continue
-            agg = aggregate(
+        def compute_series(s: dict) -> dict:
+            if s.get("yearly"):
+                # valeur annuelle officielle utilisée telle quelle (ex. moyenne homogénéisée NBCN)
+                y = store.yearly(s["collection"], s["station"], s["param"])
+                last_year = last_complete.year if last_complete.month == 12 and last_complete.day == 31 \
+                    else last_complete.year - 1
+                return {"values": {yr: round(v * ind.get("scale", 1.0), 4) for yr, v in sorted(y.items())
+                                   if s["start"] <= yr <= last_year},
+                        "excluded": {}}
+            daily = store.daily(s["collection"], s["station"], s["param"])
+            return aggregate(
                 daily,
                 ind["aggregation"],
                 condition=ind.get("condition"),
@@ -189,7 +200,16 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
                 last_complete=last_complete,
                 min_pct=defaults["min_completeness_year_pct"],
                 scale=ind.get("scale", 1.0),
+                run_boundary=s.get("run_boundary", ind.get("run_boundary", "end")),
             )
+
+        for s in ind["series"]:
+            st = s["station"]
+            try:
+                agg = compute_series(s)
+            except (FileNotFoundError, OSError, ValueError) as e:
+                errors.append(f"{iid}/{st}: {e}")
+                continue
             res["series"][st] = {
                 "collection": s["collection"],
                 "param": s["param"],
@@ -210,16 +230,31 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
                 "param": o["param"],
                 "values": {yr: round(v * scale, 4) for yr, v in sorted(y.items()) if yr >= o["start"]},
             }
-        if "validate" in ind:
-            v = ind["validate"]
+        vlist = ind.get("validate", [])
+        for v in vlist if isinstance(vlist, list) else [vlist]:
+            vkey = f"{iid} ({v['station']})"
             ours = res["series"].get(v["station"], {}).get("values", {})
+            official = None
             try:
                 official = store.yearly(v["collection"], v["station"], v["param"])
-                validations[iid] = {"station": v["station"], "param": v["param"],
-                                    **compare(ours, official, v["tolerance"])}
+                validations[vkey] = {"station": v["station"], "param": v["param"],
+                                     **compare(ours, official, v["tolerance"])}
             except (FileNotFoundError, OSError, ValueError) as e:
-                errors.append(f"{iid}/validation: {e}")
-                validations[iid] = {"station": v["station"], "param": v["param"], "ok": False, "error": str(e)}
+                errors.append(f"{vkey}/validation: {e}")
+                validations[vkey] = {"station": v["station"], "param": v["param"], "ok": False, "error": str(e)}
+            # Variantes de diagnostic : même indicateur, autre source ou autre règle, comparé au même officiel.
+            # Sert à trouver la règle de MétéoSuisse ; n'influence ni les résultats ni le succès de l'exécution.
+            for var in ind.get("diagnose", []) if official is not None else []:
+                base = next((s for s in ind["series"] if s["station"] == v["station"]), None)
+                if base is None:
+                    continue
+                spec = {**base, **var}
+                label = ", ".join(f"{k}={val}" for k, val in var.items())
+                try:
+                    cmp = compare(compute_series(spec)["values"], official, v["tolerance"])
+                    diagnostics.setdefault(vkey, []).append({"variant": label, **cmp})
+                except (FileNotFoundError, OSError, ValueError) as e:
+                    diagnostics.setdefault(vkey, []).append({"variant": label, "error": str(e)})
         out["indicators"][iid] = res
 
     out["generated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
@@ -232,9 +267,9 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
     (DERIVED / "indicators.json").write_text(
         json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     (REPORT / "validation.json").write_text(
-        json.dumps({"validations": validations, "errors": errors}, ensure_ascii=False, indent=1, sort_keys=True),
+        json.dumps({"validations": validations, "diagnostics": diagnostics, "errors": errors}, ensure_ascii=False, indent=1, sort_keys=True),
         encoding="utf-8")
-    md = report_md(out, validations, errors)
+    md = report_md(out, validations, errors, diagnostics)
     (REPORT / "validation.md").write_text(md, encoding="utf-8")
     if os.environ.get("GITHUB_STEP_SUMMARY"):
         with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
@@ -244,12 +279,12 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
     return 1 if failed else 0
 
 
-def report_md(out: dict, validations: dict, errors: list[str]) -> str:
+def report_md(out: dict, validations: dict, errors: list[str], diagnostics: dict | None = None) -> str:
     L = ["# Calcul des indicateurs et validation", "",
          f"Généré le {out['generated_utc']} (UTC), données jusqu'au {out['last_complete_day']}.", ""]
     if errors:
         L += ["## Erreurs", ""] + [f"- {e}" for e in errors] + [""]
-    L += ["## Validation contre les valeurs officielles MétéoSuisse (Genève, série homogénéisée)", "",
+    L += ["## Validation contre les valeurs officielles MétéoSuisse", "",
           "| Indicateur | Officiel | Années comparées | Tolérance | Écarts | Résultat |",
           "|---|---|---|---|---|---|"]
     for iid, v in validations.items():
@@ -267,6 +302,17 @@ def report_md(out: dict, validations: dict, errors: list[str]) -> str:
             if len(v["mismatches"]) > 30:
                 L.append(f"| … | {len(v['mismatches']) - 30} autres | | |")
             L.append("")
+    if diagnostics:
+        L += ["## Diagnostic : variantes de règle ou de source (informatif)", "",
+              "| Validation | Variante | Années | Écarts | Résultat |", "|---|---|---|---|---|"]
+        for vkey, variants in diagnostics.items():
+            for d in variants:
+                if "error" in d:
+                    L.append(f"| {vkey} | {d['variant']} | — | — | erreur : {d['error']} |")
+                else:
+                    L.append(f"| {vkey} | {d['variant']} | {d['years_compared']} | {len(d['mismatches'])} | "
+                             f"{'OK' if d['ok'] else 'échec'} |")
+        L.append("")
     L += ["## Aperçu des séries calculées", "",
           "| Indicateur | Station | Années | Première | Dernière | Exclues | Moyenne 1981–2010 | Moyenne 2015–2024 |",
           "|---|---|---|---|---|---|---|---|"]
