@@ -27,3 +27,6 @@ Thumbs.db
 
 # Rapports générés (publiés comme artefacts GitHub Actions)
 report/
+
+# Résultats calculés : publiés par les workflows (branche data), pas sur main
+data/derived/
