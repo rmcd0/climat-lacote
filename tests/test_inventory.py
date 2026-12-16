@@ -27,6 +27,12 @@ class TestParsing(unittest.TestCase):
             p.write_bytes("station_name;x\nGenève / Cointrin;1\n".encode("cp1252"))
             self.assertEqual(read_csv(p)[0]["station_name"], "Genève / Cointrin")
 
+    def test_read_csv_utf8(self):
+        with tempfile.TemporaryDirectory() as d:
+            p = Path(d) / "x.csv"
+            p.write_bytes("station_name;x\nLa Dôle;1\n".encode("utf-8"))
+            self.assertEqual(read_csv(p)[0]["station_name"], "La Dôle")
+
     def test_coverage(self):
         with tempfile.TemporaryDirectory() as d:
             p = Path(d) / "x.csv"

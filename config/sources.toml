@@ -45,7 +45,7 @@ stations = ["LON"]
 # Série homogénéisée publiée seulement en mensuel et annuel ; le journalier brut est dans « nime ».
 files = ["m", "y"]
 params_daily = []
-params_yearly = ["rhs150y0", "rhs001y0", "rhsdryyx"]
+params_yearly = ["rhs150y0", "rhs001y0"]  # plus longue période sèche non publiée pour Longirod
 
 [collections.nime]
 id = "ch.meteoschweiz.ogd-nime"

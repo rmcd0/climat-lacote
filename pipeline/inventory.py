@@ -24,7 +24,9 @@ from pipeline.stac import Asset, StacClient, StacError
 ROOT = Path(__file__).resolve().parent.parent
 RAW = ROOT / "data" / "raw"
 REPORT = ROOT / "report"
-ENCODING = "cp1252"  # encodage des CSV MétéoSuisse (Windows-1252)
+# Encodage : Windows-1252 pour les séries de mesure, UTF-8 pour certaines métadonnées (CH2025).
+# On essaie UTF-8 strict d'abord : un fichier Windows-1252 avec accents n'est presque jamais de l'UTF-8 valide.
+ENCODINGS = ("utf-8-sig", "cp1252")
 TS_COL = "reference_timestamp"
 
 
@@ -32,9 +34,17 @@ TS_COL = "reference_timestamp"
 # Lecture des CSV MétéoSuisse
 # ---------------------------------------------------------------------------
 
+def decode(raw: bytes) -> str:
+    for enc in ENCODINGS:
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    raise ValueError("encodage inconnu")
+
+
 def read_csv(path: Path) -> list[dict]:
-    text = path.read_bytes().decode(ENCODING)
-    return list(csv.DictReader(io.StringIO(text), delimiter=";"))
+    return list(csv.DictReader(io.StringIO(decode(path.read_bytes())), delimiter=";"))
 
 
 def parse_day(ts: str) -> date:
