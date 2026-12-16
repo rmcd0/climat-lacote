@@ -1,0 +1,263 @@
+{
+ "code_version": "d1850b9a9be254c08f1245c2659b5d463d5447ce",
+ "data_until": "2026-12-15",
+ "generated_utc": "2026-12-16T16:53:50Z",
+ "run_url": "https://github.com/rmcd0/climat-lacote/actions/runs/49851839266",
+ "source_credit": "Source : MétéoSuisse",
+ "sources": [
+  {
+   "bytes": 2869451,
+   "checksum_verified": true,
+   "collection": "nbcn",
+   "downloaded_utc": "2026-12-16T16:53:29Z",
+   "file": "ogd-nbcn_gve_d_historical.csv",
+   "sha256": "6e0ca62d3bd6c67e06a2e7fff56cda4034348538d9b785d05d90c47ce8a0ef39",
+   "station": "GVE",
+   "updated": "2026-02-18T19:23:42.007764Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nbcn/gve/ogd-nbcn_gve_d_historical.csv"
+  },
+  {
+   "bytes": 16631,
+   "checksum_verified": true,
+   "collection": "nbcn",
+   "downloaded_utc": "2026-12-16T16:53:29Z",
+   "file": "ogd-nbcn_gve_d_recent.csv",
+   "sha256": "79c7564dbfc49113949a3542518c04dead6eb02ec8c51cdde95e4233462016fe",
+   "station": "GVE",
+   "updated": "2026-12-16T11:33:49.514645Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nbcn/gve/ogd-nbcn_gve_d_recent.csv"
+  },
+  {
+   "bytes": 282039,
+   "checksum_verified": true,
+   "collection": "nbcn",
+   "downloaded_utc": "2026-12-16T16:53:47Z",
+   "file": "ogd-nbcn_gve_m.csv",
+   "sha256": "793097ccd69e6a25e654877318a55c0b4a3cb25f24d3ab8b20dbe6c5b5a10e50",
+   "station": "GVE",
+   "updated": "2026-12-05T04:56:14.107940Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nbcn/gve/ogd-nbcn_gve_m.csv"
+  },
+  {
+   "bytes": 25597,
+   "checksum_verified": true,
+   "collection": "nbcn",
+   "downloaded_utc": "2026-12-16T16:53:27Z",
+   "file": "ogd-nbcn_gve_y.csv",
+   "sha256": "27e630d2d75e1992f600e38ff4a1ee2cf91490765b4e1c10fcb6c1a2a808f450",
+   "station": "GVE",
+   "updated": "2026-10-05T04:52:01.851465Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nbcn/gve/ogd-nbcn_gve_y.csv"
+  },
+  {
+   "bytes": 5167,
+   "checksum_verified": true,
+   "collection": "nbcn_precip",
+   "downloaded_utc": "2026-12-16T16:53:42Z",
+   "file": "ogd-nbcn-precip_lon_y.csv",
+   "sha256": "4c0bb4279bc8130ab7f1a678167b197466535ff0919966537bf1b9780cab8e0d",
+   "station": "LON",
+   "updated": "2026-06-25T04:21:22.808687Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nbcn-precip/lon/ogd-nbcn-precip_lon_y.csv"
+  },
+  {
+   "bytes": 1292484,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:46Z",
+   "file": "ogd-nime_cue_d_historical.csv",
+   "sha256": "300f7fc9a295eb7ccce1cc3ad494858db9a4f918532faa27088357be66e153e3",
+   "station": "CUE",
+   "updated": "2026-02-18T22:40:40.735236Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/cue/ogd-nime_cue_d_historical.csv"
+  },
+  {
+   "bytes": 10226,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:46Z",
+   "file": "ogd-nime_cue_d_recent.csv",
+   "sha256": "09cb3cf4314a4cabaf7853514dfc203d3c221129828fdf711cb3092ccf9bbd8b",
+   "station": "CUE",
+   "updated": "2026-12-16T11:34:13.267139Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/cue/ogd-nime_cue_d_recent.csv"
+  },
+  {
+   "bytes": 794934,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:43Z",
+   "file": "ogd-nime_gve_d_historical.csv",
+   "sha256": "9410416b9b61eed6b492827f18ddb108776b0d3680b4dd77cfef0fa91c851802",
+   "station": "GVE",
+   "updated": "2026-02-18T19:23:41.956658Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/gve/ogd-nime_gve_d_historical.csv"
+  },
+  {
+   "bytes": 10090,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:43Z",
+   "file": "ogd-nime_gve_d_recent.csv",
+   "sha256": "c06584fa0b615066a32edacef2089350c4d85d1ca42c636db3fc00c60b9277d7",
+   "station": "GVE",
+   "updated": "2026-12-16T11:33:57.124732Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/gve/ogd-nime_gve_d_recent.csv"
+  },
+  {
+   "bytes": 1381653,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:44Z",
+   "file": "ogd-nime_lon_d_historical.csv",
+   "sha256": "b3a21f056ad4a7a771691561d0592f987b06d03109a4997c8345c992757aa8ea",
+   "station": "LON",
+   "updated": "2026-02-18T22:51:18.060030Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/lon/ogd-nime_lon_d_historical.csv"
+  },
+  {
+   "bytes": 10128,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:44Z",
+   "file": "ogd-nime_lon_d_recent.csv",
+   "sha256": "1cab5ee4f94c15a0773390993de817839a7241e4ee796e267c7ea6b1129551b8",
+   "station": "LON",
+   "updated": "2026-12-16T11:34:05.738667Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/lon/ogd-nime_lon_d_recent.csv"
+  },
+  {
+   "bytes": 647184,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:41Z",
+   "file": "ogd-nime_mac_d_historical.csv",
+   "sha256": "0ae68b8f2d3eef39e35bbde5b8c9b2c2c52352b8f4319ecf642a747a27d8a9d2",
+   "station": "MAC",
+   "updated": "2026-02-18T22:46:38.366224Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/mac/ogd-nime_mac_d_historical.csv"
+  },
+  {
+   "bytes": 10066,
+   "checksum_verified": true,
+   "collection": "nime",
+   "downloaded_utc": "2026-12-16T16:53:41Z",
+   "file": "ogd-nime_mac_d_recent.csv",
+   "sha256": "2cdf8cab09f69f9badce1ef736c5aaab154f6f589f5ff3fdbe522add04a4242f",
+   "station": "MAC",
+   "updated": "2026-12-16T11:34:06.880228Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-nime/mac/ogd-nime_mac_d_recent.csv"
+  },
+  {
+   "bytes": 3072830,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:31Z",
+   "file": "ogd-smn_cgi_d_historical.csv",
+   "sha256": "768e0d63947903a1201a1393ea533682a8a367a3bb0c11132179bbe7f39be06a",
+   "station": "CGI",
+   "updated": "2026-02-18T20:54:13.466981Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/cgi/ogd-smn_cgi_d_historical.csv"
+  },
+  {
+   "bytes": 56766,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:32Z",
+   "file": "ogd-smn_cgi_d_recent.csv",
+   "sha256": "b07d286ea8aacafdb6c179885790045b845aa2c914ca2294bf7200655869e85f",
+   "station": "CGI",
+   "updated": "2026-12-16T11:36:55.685068Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/cgi/ogd-smn_cgi_d_recent.csv"
+  },
+  {
+   "bytes": 110868,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:49Z",
+   "file": "ogd-smn_cgi_m.csv",
+   "sha256": "5a30852b413679923fb2c8a825e7c858d6b000621a30a02681837aac267af8d7",
+   "station": "CGI",
+   "updated": "2026-12-05T05:01:19.354439Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/cgi/ogd-smn_cgi_m.csv"
+  },
+  {
+   "bytes": 10289,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:28Z",
+   "file": "ogd-smn_cgi_y.csv",
+   "sha256": "13f5980ceb1510b1c4ff9ae75757e36affab69e7493f86712ee9410535484f62",
+   "station": "CGI",
+   "updated": "2026-10-05T04:56:01.844619Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/cgi/ogd-smn_cgi_y.csv"
+  },
+  {
+   "bytes": 2620568,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:33Z",
+   "file": "ogd-smn_dol_d_historical.csv",
+   "sha256": "88b38963cb0aee97b6138b5b6dfe1e92aac791b708cc67939fa292aa3da4e798",
+   "station": "DOL",
+   "updated": "2026-02-18T17:15:33.676358Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/dol/ogd-smn_dol_d_historical.csv"
+  },
+  {
+   "bytes": 51702,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:34Z",
+   "file": "ogd-smn_dol_d_recent.csv",
+   "sha256": "bbf814412a05fcda040e440e8cb55bf3502c99a30b1d5471fe77dc114211f67d",
+   "station": "DOL",
+   "updated": "2026-12-16T11:36:29.871286Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/dol/ogd-smn_dol_d_recent.csv"
+  },
+  {
+   "bytes": 95085,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:50Z",
+   "file": "ogd-smn_dol_m.csv",
+   "sha256": "d41904df22aa46bb97cf92c75e15a709a09074bb834720798affb3125ae713e0",
+   "station": "DOL",
+   "updated": "2026-12-05T05:01:28.503283Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/dol/ogd-smn_dol_m.csv"
+  },
+  {
+   "bytes": 8497,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:29Z",
+   "file": "ogd-smn_dol_y.csv",
+   "sha256": "75b0bdf98d4f0921136e7e594a57d98ff156719cca4346b7a3e9f0d8dc6d5c58",
+   "station": "DOL",
+   "updated": "2026-10-05T04:56:11.091153Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/dol/ogd-smn_dol_y.csv"
+  },
+  {
+   "bytes": 3388617,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:39Z",
+   "file": "ogd-smn_gve_d_historical.csv",
+   "sha256": "e62bf698364cb40b2fb4dadbcd35deb98d4af609aac9a8bc7f3c3e9d2cbc8ee0",
+   "station": "GVE",
+   "updated": "2026-02-18T19:23:42.142373Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/gve/ogd-smn_gve_d_historical.csv"
+  },
+  {
+   "bytes": 54633,
+   "checksum_verified": true,
+   "collection": "smn",
+   "downloaded_utc": "2026-12-16T16:53:40Z",
+   "file": "ogd-smn_gve_d_recent.csv",
+   "sha256": "d594c5676ec5fb098dc51a69c39127c5cc0bbf768f4b8a42bc5e000c1b0834bf",
+   "station": "GVE",
+   "updated": "2026-12-16T11:37:18.923690Z",
+   "url": "https://data.geo.admin.ch/ch.meteoschweiz.ogd-smn/gve/ogd-smn_gve_d_recent.csv"
+  }
+ ],
+ "validation_ok": true
+}
