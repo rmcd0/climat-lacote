@@ -27,6 +27,8 @@ files = ["d_historical", "d_recent", "m", "y"]
 params_daily = ["tre200d0", "tre200dn", "tre200dx", "rre150d0", "sre000d0", "ure200d0", "htoautd0"]
 # Valeurs annuelles officielles (non homogénéisées), pour valider nos calculs à Changins et La Dôle
 params_yearly = ["tre200y0", "sre000y0", "rre150y0"]
+# Moyennes mensuelles officielles : saisons et « Où en est l'année ? »
+params_monthly = ["tre200m0"]
 
 [collections.nbcn]
 id = "ch.meteoschweiz.ogd-nbcn"
@@ -37,6 +39,7 @@ files = ["d_historical", "d_recent", "m", "y"]
 # Valeurs journalières « dérivées statistiquement » de la correction mensuelle (cf. documentation).
 params_daily = ["ths200d0", "ths200dn", "ths200dx"]
 # Indicateurs annuels officiels calculés par MétéoSuisse sur la série homogénéisée
+params_monthly = ["ths200m0"]
 params_yearly = ["ths200y0", "ths25xy0", "ths30xy0", "ths35xy0", "ths20ny0", "ths00ny0", "ths00xy0",
                  "rhs150y0", "rhsdryyx", "shs000y0"]
 

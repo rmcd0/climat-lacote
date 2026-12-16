@@ -3,29 +3,109 @@
 # Les stations de complément servent uniquement à la pluie et à la neige.
 
 [reference]
-# Période de référence commune pour comparer les stations (anomalies, normales)
+# Période de référence commune pour comparer les stations (anomalies, « avant / maintenant »)
 common = [1981, 2010]
+# Normale mensuelle (« Où en est l'année ? »), norme climatologique actuelle de l'OMM et de MétéoSuisse
+monthly_normal = [1991, 2020]
 # Références supplémentaires, Genève seulement (série homogénéisée NBCN)
 geneve_preindustrial = [1871, 1900]
 geneve_wmo = [1961, 1990]
+# « Maintenant » = moyenne des 10 dernières années complètes
+recent_years = 10
 
 [[zones]]
 id = "lac-ouest"
 name = "Lac ouest"
+communes = "Coppet, Founex, Commugny, Mies, Versoix"
 temperature = "GVE"
 temperature_source = "nbcn"   # série homogénéisée
+monthly = { collection = "nbcn", param = "ths200m0" }
 precip_snow = ["GEA", "JUS"]
+rain_station = "GVE"          # station principale pour les graphiques de pluie
+snow_station = "GVE"
 
 [[zones]]
 id = "centre"
 name = "Centre et lac"
+communes = "Nyon, Prangins, Gland, Begnins, Rolle, Aubonne, jusqu'à Morges"
 temperature = "CGI"
 temperature_source = "smn"    # série brute, non homogénéisée
+monthly = { collection = "smn", param = "tre200m0" }
 precip_snow = ["MAC"]
+rain_station = "CGI"
+snow_station = "GVE"          # pas de neige fraîche mesurée à Changins : Genève, la plus proche en plaine
 
 [[zones]]
 id = "jura"
 name = "Jura"
+communes = "St-Cergue, Arzier, Bassins, Marchissy (en altitude)"
 temperature = "DOL"
 temperature_source = "smn"    # série brute, non homogénéisée
+monthly = { collection = "smn", param = "tre200m0" }
 precip_snow = ["LON", "CUE", "BIO"]
+rain_station = "LON"
+snow_station = "CUE"
+
+# Fiches des stations (inventaire du 15-16 décembre 2026, métadonnées MétéoSuisse)
+[stations.GVE]
+name = "Genève / Cointrin"
+short = "Genève"
+altitude_m = 411
+since = "1864 (température homogénéisée), 1950 (pluie), 1958 (neige)"
+homogeneous = true
+
+[stations.CGI]
+name = "Nyon / Changins"
+short = "Changins"
+altitude_m = 458
+since = "1965"
+homogeneous = false
+
+[stations.DOL]
+name = "La Dôle"
+short = "La Dôle"
+altitude_m = 1670
+since = "1973"
+homogeneous = false
+
+[stations.MAC]
+name = "Morges"
+short = "Morges"
+altitude_m = 374
+since = "1961 (pluie)"
+homogeneous = false
+
+[stations.LON]
+name = "Longirod"
+short = "Longirod"
+altitude_m = 900
+since = "1886 (pluie ; cumul annuel homogénéisé depuis 1887)"
+homogeneous = false
+
+[stations.CUE]
+name = "La Cure"
+short = "La Cure"
+altitude_m = 1185
+since = "1900 (pluie), 1961 (neige fraîche)"
+homogeneous = false
+
+[stations.GEA]
+name = "Genève / Aïre"
+short = "Aïre"
+altitude_m = 376
+since = "1968 (pluie)"
+homogeneous = false
+
+[stations.JUS]
+name = "Jussy"
+short = "Jussy"
+altitude_m = 466
+since = "1900 (pluie)"
+homogeneous = false
+
+[stations.BIO]
+name = "Les Bioux"
+short = "Les Bioux"
+altitude_m = 1023
+since = "1996 (pluie)"
+homogeneous = false

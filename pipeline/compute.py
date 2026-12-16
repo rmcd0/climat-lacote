@@ -2,7 +2,9 @@
 
 Lance : python -m pipeline.compute
 Produit :
-  data/derived/indicators.json   séries annuelles par indicateur et par station
+  data/derived/climat.json       ce que lit le site : indicateurs, séries mensuelles, stations, zones,
+                                 validations. Contenu stable : ne change que si les données changent.
+  data/derived/manifest.json     date de génération, version du code, fichiers sources et empreintes
   report/validation.md / .json   comparaison avec les valeurs officielles MétéoSuisse
 
 Code de sortie 1 si une validation officielle échoue : rien ne doit être publié dans ce cas.
@@ -187,7 +189,12 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
     for ind in cfg["indicators"]:
         iid = ind["id"]
         print(f"== {iid}", flush=True)
-        res: dict = {"name": ind["name"], "unit": ind["unit"], "series": {}, "official_long": {}}
+        res: dict = {
+            "name": ind["name"], "unit": ind["unit"], "aggregation": ind["aggregation"],
+            "condition": ind.get("condition"), "season": ind.get("season"),
+            "run_boundary": ind.get("run_boundary") if ind["aggregation"] == "longest_run" else None,
+            "series": {}, "official_long": {},
+        }
         def compute_series(s: dict) -> dict:
             if s.get("yearly"):
                 # valeur annuelle officielle utilisée telle quelle (ex. moyenne homogénéisée NBCN)
@@ -220,8 +227,11 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
             res["series"][st] = {
                 "collection": s["collection"],
                 "param": s["param"],
+                "start": s["start"],
+                "official_value": bool(s.get("yearly")),
                 "homogeneous": s.get("homogeneous", False),
-                "manual_era_until": None if s.get("homogeneous") else defaults["manual_era_until"],
+                # relevés manuels avant l'automatisation : ne concerne que les stations automatiques (SMN)
+                "manual_era_until": defaults["manual_era_until"] if s["collection"] == "smn" else None,
                 **agg,
             }
         extra = ind.get("official_long", [])
@@ -269,15 +279,51 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
                     diagnostics.setdefault(vkey, []).append({"variant": label, "error": str(e)})
         out["indicators"][iid] = res
 
-    out["generated_utc"] = datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    out["last_complete_day"] = last_complete.isoformat()
-    out["sources"] = store.provenance
+    # Séries mensuelles officielles de température (saisons, « Où en est l'année ? »)
+    zones_cfg = load_config("zones.toml")
+    out["monthly"] = {}
+    for z in zones_cfg["zones"]:
+        st, m = z["temperature"], z["monthly"]
+        try:
+            out["monthly"][st] = {"collection": m["collection"], "param": m["param"],
+                                  "values": dict(sorted(store.monthly(m["collection"], st, m["param"]).items()))}
+        except (FileNotFoundError, OSError, ValueError) as e:
+            errors.append(f"mensuel/{st}: {e}")
+    out["zones"] = zones_cfg["zones"]
+    out["stations"] = zones_cfg["stations"]
+    out["reference"] = zones_cfg["reference"]
+    out["defaults"] = defaults
+    out["validations"] = {
+        k: {"station": v["station"], "param": v["param"], "ok": v.get("ok", False),
+            "first": v.get("first"), "last": v.get("last"), "years_compared": v.get("years_compared", 0),
+            "tolerance": v.get("tolerance"), "mismatches": len(v.get("mismatches", [])),
+            "known_differences": v.get("known_differences", [])}
+        for k, v in validations.items()
+    }
+    out["order"] = [i["id"] for i in cfg["indicators"]]  # ordre d'affichage = ordre de indicators.toml
     out["source_credit"] = "Source : MétéoSuisse"
+
+    manifest = {
+        "generated_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "data_until": last_complete.isoformat(),
+        "code_version": os.environ.get("GITHUB_SHA", "local"),
+        "run_url": (f"{os.environ['GITHUB_SERVER_URL']}/{os.environ['GITHUB_REPOSITORY']}/actions/runs/"
+                    f"{os.environ['GITHUB_RUN_ID']}") if os.environ.get("GITHUB_RUN_ID") else None,
+        "validation_ok": not errors and all(v.get("ok") for v in validations.values()),
+        "sources": sorted(store.provenance, key=lambda x: (x.get("collection", ""), x.get("station", ""),
+                                                           x.get("file", ""))),
+        "source_credit": "Source : MétéoSuisse",
+    }
+    out["generated_utc"] = manifest["generated_utc"]  # pour le rapport seulement, retirés avant écriture :
+    out["data_until"] = manifest["data_until"]        # climat.json ne doit changer que si les chiffres changent
 
     DERIVED.mkdir(parents=True, exist_ok=True)
     REPORT.mkdir(exist_ok=True)
-    (DERIVED / "indicators.json").write_text(
-        json.dumps(out, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
+    stable = {k: v for k, v in out.items() if k not in ("generated_utc", "data_until")}
+    (DERIVED / "climat.json").write_text(
+        json.dumps(stable, ensure_ascii=False, separators=(",", ":"), sort_keys=True), encoding="utf-8")
+    (DERIVED / "manifest.json").write_text(
+        json.dumps(manifest, ensure_ascii=False, indent=1, sort_keys=True), encoding="utf-8")
     (REPORT / "validation.json").write_text(
         json.dumps({"validations": validations, "diagnostics": diagnostics, "errors": errors}, ensure_ascii=False, indent=1, sort_keys=True),
         encoding="utf-8")
@@ -293,7 +339,7 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
 
 def report_md(out: dict, validations: dict, errors: list[str], diagnostics: dict | None = None) -> str:
     L = ["# Calcul des indicateurs et validation", "",
-         f"Généré le {out['generated_utc']} (UTC), données jusqu'au {out['last_complete_day']}.", ""]
+         f"Généré le {out['generated_utc']} (UTC), données jusqu'au {out['data_until']}.", ""]
     if errors:
         L += ["## Erreurs", ""] + [f"- {e}" for e in errors] + [""]
     L += ["## Validation contre les valeurs officielles MétéoSuisse", "",

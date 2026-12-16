@@ -1,0 +1,38 @@
+# Journal des modifications
+
+Chaque décision de méthode, de source ou de calcul est datée ici, avec sa raison. Les changements de chiffres dus aux données elles-mêmes (nouvelle année, révision de MétéoSuisse) sont visibles dans l'historique de la branche [`data`](../../commits/data).
+
+## 2026-12-16 — Mise en production
+
+- Workflow « Mise à jour quotidienne » : chaque jour à 11 h 47 UTC, tests, récolte, calcul, validation, puis publication sur GitHub Pages seulement si tout est vert. Les données calculées sont archivées sur la branche `data` quand elles changent.
+- Le site lit les données réelles (`data/climat.json`, `data/manifest.json`) à la place des données simulées du prototype.
+- Pages « Demain » (projections CH2025) et « Ce que ça change » (volets d'impacts) affichées « en préparation » : aucun chiffre projeté ni aucun texte d'impact n'est publié avant calcul, validation et relecture.
+- Saisons et « Où en est l'année ? » : calculés sur les moyennes mensuelles officielles de MétéoSuisse ; normale mensuelle 1991–2020.
+- Neige fraîche : la zone Centre utilise Genève (Changins ne mesure pas la neige fraîche) ; la zone Jura utilise La Cure.
+- Marquage « relevés manuels avant 1981 » limité aux stations automatiques (Changins, La Dôle).
+
+## 2026-12-16 — Validation contre MétéoSuisse
+
+- Les 6 comptes de jours de Genève (été, canicule, ≥ 35 °C, nuits tropicales, gel, sans dégel) sont identiques aux valeurs officielles, 1959–2025.
+- Plus longue période sèche : règle MétéoSuisse identifiée par diagnostic, la période est coupée au 31 décembre. Quatre écarts restants (1960, 1971, 1980, 1985) documentés : MétéoSuisse calcule sur une pluie journalière homogénéisée non publiée.
+- Moyenne annuelle de température : la moyenne des valeurs journalières dépasse toujours la moyenne annuelle officielle, de 0 à 0,12 °C, dans les trois stations. Décision : moyennes annuelles officielles utilisées telles quelles ; recalcul conservé comme contrôle (tolérance 0,15 °C). Question à poser à MétéoSuisse.
+
+## 2026-12-16 — Indicateurs et références
+
+- 13 indicateurs définis dans `config/indicators.toml` (source unique pour le calcul, le site et la page méthode).
+- Courbe longue de Genève tracée depuis 1864 ; la moyenne annuelle publiée depuis 1753 est mentionnée, pas tracée (conditions de mesure différentes avant le réseau national).
+- Comptes de jours de Genève depuis 1959, comme MétéoSuisse.
+
+## 2026-12-15 — Sources et zones
+
+- Inventaire réel des données (workflow « Inventaire des données »).
+- St-Prex écartée (station de vent uniquement). Bière écartée pour la température (mesurée seulement depuis décembre 2009).
+- Trois zones de température : Lac ouest (Genève), Centre et lac (Changins), Jura (La Dôle), jamais moyennées entre elles. Pluie et neige complétées par le réseau manuel (Morges, Longirod, La Cure, etc.).
+- Période de référence commune 1981–2010 (plus ancienne période de 30 ans commune aux trois stations sans la rupture de 1981) ; Genève garde en plus 1871–1900 et 1961–1990.
+- Récolte quotidienne à 11 h 47 UTC ; archivage sur la branche `data` seulement si les chiffres changent.
+- Licence du code : EUPL 1.2 ; données calculées : CC BY 4.0, « Source : MétéoSuisse ».
+
+## 2026-12-11 — Prototype
+
+- Méthode du chiffre principal arrêtée avant les données réelles : courbe de tendance lissée sur 30 ans moins la moyenne 1871–1900 (méthode provisoire, à remplacer par celle de MétéoSuisse).
+- Pas de données en direct : le site décrit le climat, pas la météo.

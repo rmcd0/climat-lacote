@@ -30,3 +30,6 @@ report/
 
 # Résultats calculés : publiés par les workflows (branche data), pas sur main
 data/derived/
+
+# Site assemblé par pipeline/publish.py
+_site/

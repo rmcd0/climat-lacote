@@ -22,7 +22,7 @@ class TestConfig(unittest.TestCase):
         col = self.sources.get(s["collection"])
         self.assertIsNotNone(col, f"{where} : collection inconnue {s['collection']}")
         self.assertIn(s["station"], col["stations"], f"{where} : {s['station']} absente de {s['collection']}")
-        params = set(col["params_daily"]) | set(col.get("params_yearly", []))
+        params = set(col["params_daily"]) | set(col.get("params_yearly", [])) | set(col.get("params_monthly", []))
         self.assertIn(s["param"], params, f"{where} : {s['param']} non récolté dans {s['collection']}")
 
     def test_indicator_ids_unique(self):
@@ -53,8 +53,10 @@ class TestConfig(unittest.TestCase):
     def test_zone_stations_harvested(self):
         harvested = {st for c in self.sources.values() for st in c["stations"]}
         for z in self.zones["zones"]:
-            for st in [z["temperature"], *z["precip_snow"]]:
+            for st in [z["temperature"], *z["precip_snow"], z["rain_station"], z["snow_station"]]:
                 self.assertIn(st, harvested, z["id"])
+                self.assertIn(st, self.zones["stations"], f"{st} sans fiche dans zones.toml")
+            self._check_series(z["id"], {"station": z["temperature"], **z["monthly"]})
 
 
 if __name__ == "__main__":

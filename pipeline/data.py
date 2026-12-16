@@ -44,8 +44,8 @@ class DataStore:
     # -- fichiers -------------------------------------------------------------
 
     def _files(self, key: str, station: str, kind: str) -> list[Path]:
-        """kind = 'd' (historical + recent) ou 'y'."""
-        suffixes = ["d_historical", "d_recent"] if kind == "d" else ["y"]
+        """kind = 'd' (historical + recent), 'm' ou 'y'."""
+        suffixes = ["d_historical", "d_recent"] if kind == "d" else [kind]
         col = self.sources[key]
         out: list[Path] = []
         assets = None
@@ -87,6 +87,16 @@ class DataStore:
             v = to_float(r.get(param))
             if v is not None:
                 out[parse_day(r[TS_COL])] = v
+        return out
+
+    def monthly(self, key: str, station: str, param: str) -> dict[str, float]:
+        """Valeurs mensuelles {"AAAA-MM": valeur}."""
+        out: dict[str, float] = {}
+        for r in self._rows_for(key, station, "m"):
+            v = to_float(r.get(param))
+            if v is not None:
+                d = parse_day(r[TS_COL])
+                out[f"{d.year:04d}-{d.month:02d}"] = v
         return out
 
     def yearly(self, key: str, station: str, param: str) -> dict[int, float]:
