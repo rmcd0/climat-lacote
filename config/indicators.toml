@@ -1,0 +1,210 @@
+# Définition unique des indicateurs de Climat La Côte
+# Le code de calcul, les tests et la page méthode lisent ce fichier : ils ne peuvent pas diverger.
+# Décisions du 15-16 décembre 2026 (voir docs et CHANGELOG).
+#
+# Clés :
+#   aggregation   mean | sum | count | max | longest_run
+#   condition     pour count / longest_run : variable, opérateur, seuil
+#   series        une entrée par station : collection (sources.toml), paramètre, première année
+#   homogeneous   true seulement pour les séries homogénéisées (NBCN) : tendance chiffrée autorisée
+#   validate      indicateur officiel MétéoSuisse à comparer avec notre calcul (même station, mêmes années)
+
+[defaults]
+reference_common = [1981, 2010]       # comparaison entre stations (anomalies)
+reference_geneve = [[1871, 1900], [1961, 1990]]
+# Une année compte si au moins 95 % de ses jours ont une valeur ; un mois, 90 %.
+# Jamais d'interpolation pour les comptages : une année incomplète est exclue, et c'est affiché.
+min_completeness_year_pct = 95
+min_completeness_month_pct = 90
+# Avant cette date, Changins et La Dôle étaient relevées à la main (3 fois par jour).
+# Les années concernées sont marquées sur les graphiques. Date exacte par station : à confirmer
+# dans les métadonnées ou auprès de MétéoSuisse.
+manual_era_until = 1980
+# Série longue de Genève : tracée depuis 1864 (réseau national). La série annuelle depuis 1753
+# est mentionnée dans la méthode, pas tracée.
+geneve_long_series_start = 1864
+
+# ---------------------------------------------------------------------------
+# Température
+# ---------------------------------------------------------------------------
+
+[[indicators]]
+id = "temp_moyenne_annuelle"
+name = "Température moyenne annuelle"
+unit = "°C"
+aggregation = "mean"
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200d0", start = 1864, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200d0", start = 1965 },
+  { station = "DOL", collection = "smn",  param = "tre200d0", start = 1973 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths200y0", tolerance = 0.05 }
+
+[[indicators]]
+id = "jours_ete"
+name = "Jours d'été (maximum ≥ 25 °C)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "tmax", op = ">=", threshold = 25.0 }
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1959, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
+  { station = "DOL", collection = "smn",  param = "tre200dx", start = 1973 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths25xy0", tolerance = 0 }
+
+[[indicators]]
+id = "jours_canicule"
+name = "Jours de canicule (maximum ≥ 30 °C)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "tmax", op = ">=", threshold = 30.0 }
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1959, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
+  { station = "DOL", collection = "smn",  param = "tre200dx", start = 1973 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths30xy0", tolerance = 0 }
+
+[[indicators]]
+id = "jours_tres_chauds"
+name = "Jours très chauds (maximum ≥ 35 °C)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "tmax", op = ">=", threshold = 35.0 }
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1970, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths35xy0", tolerance = 0 }
+
+[[indicators]]
+id = "nuits_tropicales"
+name = "Nuits tropicales (minimum ≥ 20 °C)"
+unit = "nuits"
+aggregation = "count"
+condition = { var = "tmin", op = ">=", threshold = 20.0 }
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200dn", start = 1959, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200dn", start = 1965 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths20ny0", tolerance = 0 }
+
+[[indicators]]
+id = "jours_gel"
+name = "Jours de gel (minimum < 0 °C)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "tmin", op = "<", threshold = 0.0 }
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200dn", start = 1959, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200dn", start = 1965 },
+  { station = "DOL", collection = "smn",  param = "tre200dn", start = 1973 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths00ny0", tolerance = 0 }
+
+[[indicators]]
+id = "jours_sans_degel"
+name = "Jours sans dégel (maximum < 0 °C)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "tmax", op = "<", threshold = 0.0 }
+series = [
+  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1959, homogeneous = true },
+  { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
+  { station = "DOL", collection = "smn",  param = "tre200dx", start = 1973 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "ths00xy0", tolerance = 0 }
+
+# ---------------------------------------------------------------------------
+# Ensoleillement
+# ---------------------------------------------------------------------------
+
+[[indicators]]
+id = "ensoleillement_annuel"
+name = "Ensoleillement annuel"
+unit = "heures"
+aggregation = "sum"
+scale = 0.016666666666666666   # minutes → heures
+series = [
+  { station = "GVE", collection = "smn", param = "sre000d0", start = 1958 },
+  { station = "CGI", collection = "smn", param = "sre000d0", start = 1965 },
+  { station = "DOL", collection = "smn", param = "sre000d0", start = 1973 },
+]
+# Série homogénéisée officielle de Genève depuis 1897, utilisée telle quelle pour la courbe longue
+official_long = { station = "GVE", collection = "nbcn", param = "shs000y0", start = 1897, homogeneous = true }
+
+# ---------------------------------------------------------------------------
+# Pluie (exploratoire : à garder ou non selon les premiers graphiques)
+# Jour pluviométrique : 6 h UTC → 6 h UTC le lendemain (rre150d0), sur toute la période.
+# ---------------------------------------------------------------------------
+
+[[indicators]]
+id = "pluie_annuelle"
+name = "Cumul annuel de pluie"
+unit = "mm"
+aggregation = "sum"
+series = [
+  { station = "CGI", collection = "smn",  param = "rre150d0", start = 1965 },
+  { station = "MAC", collection = "nime", param = "rre150d0", start = 1961 },
+]
+official_long = [
+  { station = "GVE", collection = "nbcn",        param = "rhs150y0", start = 1864, homogeneous = true },
+  { station = "LON", collection = "nbcn_precip", param = "rhs150y0", start = 1887, homogeneous = true },
+]
+
+[[indicators]]
+id = "pluie_max_journaliere"
+name = "Plus forte pluie en un jour de l'année"
+unit = "mm"
+aggregation = "max"
+series = [
+  { station = "GVE", collection = "nime", param = "rre150d0", start = 1950 },
+  { station = "CGI", collection = "smn",  param = "rre150d0", start = 1965 },
+  { station = "MAC", collection = "nime", param = "rre150d0", start = 1961 },
+  { station = "LON", collection = "nime", param = "rre150d0", start = 1887 },
+]
+
+[[indicators]]
+id = "jours_fortes_pluies"
+name = "Jours de fortes pluies (≥ 30 mm)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "precip", op = ">=", threshold = 30.0 }
+series = [
+  { station = "GVE", collection = "nime", param = "rre150d0", start = 1950 },
+  { station = "CGI", collection = "smn",  param = "rre150d0", start = 1965 },
+  { station = "MAC", collection = "nime", param = "rre150d0", start = 1961 },
+  { station = "LON", collection = "nime", param = "rre150d0", start = 1887 },
+]
+
+[[indicators]]
+id = "plus_longue_periode_seche"
+name = "Plus longue période sèche (jours consécutifs < 1 mm)"
+unit = "jours"
+aggregation = "longest_run"
+condition = { var = "precip", op = "<", threshold = 1.0 }
+# Période à cheval sur deux années : comptée dans l'année où elle se termine (à caler sur la règle
+# MétéoSuisse grâce à la validation ci-dessous).
+series = [
+  { station = "GVE", collection = "nime", param = "rre150d0", start = 1959 },
+  { station = "CGI", collection = "smn",  param = "rre150d0", start = 1965 },
+]
+validate = { station = "GVE", collection = "nbcn", param = "rhsdryyx", tolerance = 0 }
+
+# ---------------------------------------------------------------------------
+# Neige (relevés manuels de neige fraîche, 6 h UTC)
+# Seules Genève (1958) et La Cure (1961) ont des séries longues et complètes.
+# ---------------------------------------------------------------------------
+
+[[indicators]]
+id = "jours_neige_fraiche"
+name = "Jours avec neige fraîche (≥ 1 cm)"
+unit = "jours"
+aggregation = "count"
+condition = { var = "snow_new", op = ">=", threshold = 1.0 }
+season = "winter"   # compté par hiver (1er juillet → 30 juin), affiché sous l'année de fin
+series = [
+  { station = "GVE", collection = "nime", param = "hns000d0", start = 1958 },
+  { station = "CUE", collection = "nime", param = "hns000d0", start = 1961 },
+]
