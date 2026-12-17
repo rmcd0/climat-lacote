@@ -2,9 +2,18 @@
 
 Chaque décision de méthode, de source ou de calcul est datée ici, avec sa raison. Les changements de chiffres dus aux données elles-mêmes (nouvelle année, révision de MétéoSuisse) sont visibles dans l'historique de la branche [`data`](../../commits/data).
 
+## 2026-12-17 — Sobriété et simplification
+
+- Mise à jour **hebdomadaire** (lundi, 11 h 47 UTC) au lieu de quotidienne : les indicateurs annuels et les moyennes mensuelles ne changent pas plus souvent. Bandeau « données retardées » après 15 jours (deux passages manqués) au lieu de 36 heures. Workflow renommé `weekly.yml`.
+- Le workflow se réactive lui-même via l'API GitHub à chaque passage, pour ne pas être désactivé après 60 jours sans activité dans le dépôt (règle des dépôts publics), sans commit artificiel.
+- **Chiffre principal** : moyenne des 10 dernières années complètes à Genève moins la moyenne 1871–1900, refaisable au tableur. Abandon de l'imitation maison de la courbe de tendance de MétéoSuisse (méthode provisoire du 11 décembre) : le site affiche les données, il ne cherche pas à reproduire les produits de MétéoSuisse.
+- Graphique des écarts annuels : la courbe lissée est remplacée par une moyenne glissante sur 10 ans.
+- Tests de tendance de Mann-Kendall conservés (méthode standard, documentée).
+- Mention explicite : site amateur, bénévole, indépendant, non partisan, non affilié à MétéoSuisse ni approuvé par elle.
+
 ## 2026-12-16 — Mise en production
 
-- Workflow « Mise à jour quotidienne » : chaque jour à 11 h 47 UTC, tests, récolte, calcul, validation, puis publication sur GitHub Pages seulement si tout est vert. Les données calculées sont archivées sur la branche `data` quand elles changent.
+- Workflow « Mise à jour quotidienne » (devenue hebdomadaire le 17 décembre) : chaque jour à 11 h 47 UTC, tests, récolte, calcul, validation, puis publication sur GitHub Pages seulement si tout est vert. Les données calculées sont archivées sur la branche `data` quand elles changent.
 - Le site lit les données réelles (`data/climat.json`, `data/manifest.json`) à la place des données simulées du prototype.
 - Pages « Demain » (projections CH2025) et « Ce que ça change » (volets d'impacts) affichées « en préparation » : aucun chiffre projeté ni aucun texte d'impact n'est publié avant calcul, validation et relecture.
 - Saisons et « Où en est l'année ? » : calculés sur les moyennes mensuelles officielles de MétéoSuisse ; normale mensuelle 1991–2020.

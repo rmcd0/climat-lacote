@@ -1,6 +1,6 @@
 # Climat La Côte
 
-Indicateurs climatiques locaux de La Côte (Vaud, Suisse), calculés chaque jour à partir de l'open data de MétéoSuisse. Pipeline ouvert, automatisé et reproductible : n'importe qui peut refaire le calcul et obtenir les mêmes chiffres. La méthode complète est publiée sur le site, page « Sources et méthode ».
+Indicateurs climatiques locaux de La Côte (Vaud, Suisse), mis à jour chaque semaine à partir de l'open data de MétéoSuisse. Pipeline ouvert, automatisé et reproductible : n'importe qui peut refaire le calcul et obtenir les mêmes chiffres. La méthode complète est publiée sur le site, page « Sources et méthode ».
 
 ## Zones et stations
 
@@ -14,7 +14,7 @@ Chaque zone est calculée avec sa propre station. Les stations ne sont jamais mo
 
 ## Fonctionnement
 
-Le workflow **Mise à jour quotidienne** (`.github/workflows/daily.yml`) tourne chaque jour à 11 h 47 UTC :
+Le workflow **Mise à jour hebdomadaire** (`.github/workflows/weekly.yml`) tourne chaque lundi à 11 h 47 UTC :
 
 1. tests du code de calcul ;
 2. récolte des fichiers MétéoSuisse via l'API STAC de data.geo.admin.ch, avec contrôle des empreintes SHA-256 ;
@@ -22,7 +22,7 @@ Le workflow **Mise à jour quotidienne** (`.github/workflows/daily.yml`) tourne 
 4. validation contre les valeurs officielles de MétéoSuisse ; un écart non expliqué bloque tout ;
 5. publication sur GitHub Pages, et archivage des chiffres sur la branche `data` s'ils ont changé.
 
-Si une étape échoue, le site garde la version précédente et l'indique au-delà de 36 heures.
+Si une étape échoue, le site garde la version précédente et l'indique si le dernier calcul a plus de 15 jours. Le même workflow se réactive via l'API GitHub à chaque passage, pour ne pas être désactivé après 60 jours sans activité dans le dépôt.
 
 Autres workflows, lancés à la main : **Inventaire des données** (ce qui existe chez MétéoSuisse pour chaque station, depuis quand, avec quels trous).
 
@@ -58,4 +58,4 @@ Source des données : MétéoSuisse (Office fédéral de météorologie et de cl
 - **Code** : [EUPL 1.2](LICENSE) (European Union Public Licence). Texte officiel dans les 23 langues de l'UE, français compris : [joinup.ec.europa.eu](https://joinup.ec.europa.eu/collection/eupl/eupl-text-eupl-12).
 - **Données calculées et textes** : CC BY 4.0, avec la mention « Source : MétéoSuisse ».
 
-Projet bénévole et indépendant, sans affiliation. Signaler une erreur : [ouvrir un ticket](../../issues).
+Site amateur, bénévole, indépendant et non partisan. Il n'est ni affilié à MétéoSuisse ni approuvé par elle : il affiche ses données publiques. Signaler une erreur : [ouvrir un ticket](../../issues).

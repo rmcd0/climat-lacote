@@ -184,7 +184,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
     <li><b>Vérifié contre MétéoSuisse</b> : chaque fois que MétéoSuisse publie le même indicateur, nos calculs sont comparés aux siens à chaque mise à jour. Si un écart non expliqué apparaît, rien n'est publié (voir « Validation »).</li>
     <li><b>Aucune phrase écrite d'avance</b> : chaque titre affirmatif et chaque chiffre du texte sont construits à partir des données calculées, selon des règles publiées (voir « Phrases générées »).</li>
     <li><b>Méthode fixée avant les données</b> : les choix de calcul ont été arrêtés avant tout calcul sur les données réelles. Tout changement est daté et justifié dans le <a id="lnkChangelog" href="#">journal des modifications</a>.</li>
-    <li><b>Climat, pas météo</b> : le site décrit des tendances sur des décennies, mis à jour une fois par jour. Il n'affiche pas de données en direct et ne remplace pas un service météo.</li>
+    <li><b>Climat, pas météo</b> : le site décrit des tendances sur des décennies, mises à jour une fois par semaine. Il n'affiche pas de données en direct et ne remplace pas un service météo.</li>
     <li><b>Neutralité</b> : projet indépendant et bénévole, sans affiliation partisane, sans publicité, sans collecte de données personnelles.</li>
   </ul>
 
@@ -236,7 +236,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 
   <h2 id="m-pipe">Chaîne de traitement</h2>
   <ol>
-    <li><b>Récolte, une fois par jour à 11 h 47 UTC</b> (12 h 47 en hiver, 13 h 47 en été), après la mise à jour de MétéoSuisse : une tâche automatique (GitHub Actions) télécharge les fichiers via l'API STAC, vérifie leur empreinte SHA-256 et note leur date. Pas de récolte en continu : le site décrit le climat, pas la météo du moment.</li>
+    <li><b>Récolte, une fois par semaine, le lundi à 11 h 47 UTC</b> (12 h 47 en hiver, 13 h 47 en été) : une tâche automatique (GitHub Actions) télécharge les fichiers de MétéoSuisse via l'API STAC, vérifie leur empreinte SHA-256 et note leur date. Un rythme hebdomadaire suffit : les indicateurs annuels ne changent qu'une fois par an, et les moyennes mensuelles une fois par mois. GitHub peut retarder une tâche programmée de quelques heures, voire en sauter une ; la suivante rattrape tout.</li>
     <li><b>Tests</b> : le code de calcul est d'abord testé sur des séries construites à la main dont le résultat est connu (seuils, années incomplètes, périodes sèches à cheval sur deux années, hivers).</li>
     <li><b>Calcul</b> : un script Python calcule chaque indicateur selon le fichier de définitions affiché plus haut.</li>
     <li><b>Validation</b> : comparaison avec les valeurs officielles de MétéoSuisse (voir « Validation »). Si un contrôle échoue, rien n'est publié et le site garde la version précédente, avec sa date.</li>
@@ -273,9 +273,9 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
   </ul>
   <h3>Site et hébergement</h3>
   <ul>
-    <li><b>Pas de temps réel</b> : les données s'arrêtent à la veille au mieux.</li>
+    <li><b>Pas de temps réel</b> : les données s'arrêtent à la veille du dernier passage hebdomadaire, soit au plus une semaine de retard en temps normal.</li>
     <li><b>Affluence</b> : GitHub Pages applique une <a href="https://docs.github.com/en/pages/getting-started-with-github-pages/github-pages-limits">limite souple de 100 Go de trafic par mois</a>. Un pic exceptionnel pourrait ralentir ou suspendre temporairement le site.</li>
-    <li><b>Données en retard</b> : si une validation échoue, le site affiche la date de la dernière mise à jour valide plutôt que des chiffres douteux, avec un bandeau d'avertissement après 36 heures.</li>
+    <li><b>Données en retard</b> : si une validation échoue, le site garde la dernière version valide plutôt que des chiffres douteux ; un bandeau d'avertissement s'affiche si le dernier calcul date de plus de 15 jours (deux passages manqués).</li>
   </ul>
 
   <h2 id="m-bp">Reproduire les calculs</h2>
@@ -299,7 +299,7 @@ footer{padding:28px 0 40px;color:var(--mute);font-size:14px;border-top:1px solid
 </div>
 </main>
 
-<footer><div class="w">Source des données : MétéoSuisse (Open Government Data). Projet indépendant, bénévole et non partisan. Code sous EUPL 1.2, données calculées sous CC BY 4.0. <a href="https://github.com/rmcd0/climat-lacote">Code source</a>.</div></footer>
+<footer><div class="w">Source des données : MétéoSuisse (Open Government Data). Site amateur, bénévole, indépendant et non partisan. Il n'est ni affilié à MétéoSuisse ni approuvé par elle : il en affiche les données publiques. Mise à jour chaque lundi. Code sous EUPL 1.2, données calculées sous CC BY 4.0. <a href="https://github.com/rmcd0/climat-lacote">Code source</a>.</div></footer>
 <div id="tip" aria-hidden="true"></div>
 
 <script src="app.js"></script>

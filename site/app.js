@@ -68,15 +68,10 @@ function mannKendall(p0) {
   sl.sort((a, b) => a - b); const sen = sl.length % 2 ? sl[(sl.length - 1) / 2] : (sl[sl.length / 2 - 1] + sl[sl.length / 2]) / 2;
   return { n, z, p: pv, sen };
 }
-// Courbe de tendance : régression linéaire locale pondérée par une gaussienne (largeur à mi-hauteur 30 ans).
-// Méthode provisoire, à remplacer par celle de MétéoSuisse une fois documentée.
-function trendLine(pts, fwhm = 30) {
-  const s = fwhm / 2.3548;
-  return pts.map(q => {
-    let sw = 0, sx = 0, sy = 0, sxx = 0, sxy = 0;
-    for (const r of pts) { const w = Math.exp(-((r.x - q.x) ** 2) / (2 * s * s)), dx = r.x - q.x; sw += w; sx += w * dx; sy += w * r.v; sxx += w * dx * dx; sxy += w * dx * r.v; }
-    const b = (sw * sxy - sx * sy) / (sw * sxx - sx * sx); return (sy - b * sx) / sw;
-  });
+// Moyenne glissante sur 10 ans : chaque point est la moyenne de l'année et des 9 précédentes
+// (au moins 8 années valides). Vérifiable au tableur, pas de lissage statistique.
+function rolling10(pts) {
+  return pts.map(q => { const v = between(pts, q.x - 9, q.x); return v.length >= 8 ? avg(v) : null; });
 }
 function mkFmt(m, unit, d, isHomog) {
   if (!m) return 'Série trop courte pour un test de tendance.';
@@ -155,21 +150,20 @@ const RdBu = ['#053061', '#2166ac', '#4393c3', '#92c5de', '#d1e5f0', '#fddbc7', 
 const stripeClass = a => Math.max(0, Math.min(9, Math.floor((a + 2.5) / 5 * 10)));
 function geneva() { return serie('temp_moyenne_annuelle', 'GVE').pts.filter(p => p.x >= DATA.defaults.geneve_long_series_start); }
 function headline() {
-  const pts = geneva(), tl = trendLine(pts);
-  const pre = between(pts, PRE[0], PRE[1]), ok = pre.length >= 24, preM = avg(pre);
-  const last = pts[pts.length - 1].x, cur = tl[tl.length - 1] - preM;
-  const l10 = between(pts, last - 9, last), m10 = avg(l10) - preM;
-  return { ok, cur, m10, last, first: last - 9, tl, pts, ref: periodMean(pts, GREF[0], GREF[1], 24) };
+  const pts = geneva(), roll = rolling10(pts);
+  const pre = between(pts, PRE[0], PRE[1]), last = pts[pts.length - 1].x, l10 = between(pts, last - 9, last);
+  const ok = pre.length >= 24 && l10.length >= 8, preM = avg(pre), m10 = avg(l10) - preM;
+  return { ok, m10, preM, last, first: last - 9, roll, pts, ref: periodMean(pts, GREF[0], GREF[1], 24) };
 }
 function renderHier() {
   const z = zOf(), H = headline();
   let t;
-  if (!H.ok) t = 'Les données disponibles ne couvrent pas assez la période 1871–1900 pour mesurer le réchauffement';
-  else if (H.cur >= .3) t = `La région de La Côte s’est réchauffée de <b>${sgn(H.cur)} °C</b> depuis la fin du XIXᵉ siècle`;
-  else if (H.cur <= -.3) t = `La région de La Côte s’est refroidie de <b>${fmt(-H.cur)} °C</b> depuis la fin du XIXᵉ siècle`;
-  else t = 'La température de La Côte n’a pas changé de façon nette depuis la fin du XIXᵉ siècle';
+  if (!H.ok) t = `Les données disponibles ne couvrent pas assez la période ${PRE[0]}–${PRE[1]} pour mesurer le réchauffement`;
+  else if (H.m10 >= .3) t = `Les dix dernières années ont été <b>${sgn(H.m10)} °C</b> plus chaudes qu’à la fin du XIXᵉ siècle`;
+  else if (H.m10 <= -.3) t = `Les dix dernières années ont été <b>${fmt(-H.m10)} °C</b> plus fraîches qu’à la fin du XIXᵉ siècle`;
+  else t = 'La température des dix dernières années n’a pas changé de façon nette depuis la fin du XIXᵉ siècle';
   $('hTitle').innerHTML = t;
-  $('hFacts').innerHTML = H.ok ? `<span>Tendance climatique ${H.last}, Genève : <b>${sgn(H.cur)} °C</b></span><span>Moyenne ${H.first}–${H.last} : <b>${sgn(H.m10)} °C</b></span><span>Suisse entière : <b>+3,0 °C</b> (<a href="https://www.meteoswiss.admin.ch/climate/the-climate-of-switzerland/climate-monitor.html">MétéoSuisse</a>)</span><span>Référence : moyenne ${PRE[0]}–${PRE[1]}</span>` : '';
+  $('hFacts').innerHTML = H.ok ? `<span>Genève-Cointrin, station de référence de la région</span><span>Moyenne ${H.first}–${H.last} : <b>${fmt(H.preM + H.m10)} °C</b></span><span>Moyenne ${PRE[0]}–${PRE[1]} : <b>${fmt(H.preM)} °C</b></span><span>Pour comparaison, Suisse entière : <b>+3,0 °C</b> (<a href="https://www.meteoswiss.admin.ch/climate/the-climate-of-switzerland/climate-monitor.html">MétéoSuisse</a>, autre méthode)</span>` : '';
   $('hLead').textContent = `Chaque bande est une année depuis ${H.pts[0].x} à Genève-Cointrin (série homogénéisée de MétéoSuisse, la plus longue de la région) : bleu plus frais, rouge plus chaud que la moyenne ${GREF[0]}–${GREF[1]}.`;
   const sv = $('stripes'), W = sv.clientWidth, Hh = sv.clientHeight, bw = W / H.pts.length;
   sv.innerHTML = H.pts.map((d, i) => `<rect data-i="${i}" x="${i * bw}" y="0" width="${bw + .6}" height="${Hh}" fill="${RdBu[stripeClass(d.v - H.ref)]}"/>`).join('');
@@ -199,9 +193,9 @@ function renderHier() {
   $('kSum').innerHTML = [up.length ? `<b>En hausse</b> : ${esc(up.join(', '))}.` : '', dn.length ? `<b>En baisse</b> : ${esc(dn.join(', '))}.` : '', eq.length ? `<b>Peu de changement</b> : ${esc(eq.join(', '))}.` : ''].filter(Boolean).join(' ') + (homog(st) ? '' : ' Série non homogénéisée : un changement d’instrument peut créer un saut artificiel.');
 
   // Anomalies Genève
-  const an = H.pts.map(d => d.v - H.ref), tlA = H.tl.map(v => v - H.ref);
+  const an = H.pts.map(d => d.v - H.ref), tlA = H.roll.map(v => v == null ? null : v - H.ref);
   const since = H.pts.filter(d => d.x >= 1990), above = since.filter(d => d.v > H.ref).length;
-  fig($('fAnom'), { h2: 1, title: `Depuis 1990, ${above} années sur ${since.length} ont été plus chaudes que la moyenne ${GREF[0]}–${GREF[1]}`, sub: `Genève-Cointrin, série homogénéisée · écart de la température annuelle à la moyenne ${GREF[0]}–${GREF[1]} · la ligne est la courbe de tendance climatique (lissage sur 30 ans, méthode provisoire)`, rows: H.pts.map((d, i) => ({ lab: d.x, v: an[i], txt: sgn(an[i]) + ' °C', tip: `${d.x} : ${sgn(an[i])} °C` })), opts: { col: v => v >= 0 ? 'var(--hot)' : 'var(--cold)', line: tlA, tickEvery: Math.ceil(H.pts.length / (innerWidth < 600 ? 5 : 9)), tick: t => sgn(t) }, col0: 'Année', col1: 'Écart (°C)', h: 280, key: '<div class="key"><span><i style="background:var(--cold)"></i>Plus frais</span><span><i style="background:var(--hot)"></i>Plus chaud</span><span><i style="background:var(--ink);height:2px"></i>Tendance climatique</span></div>', note: mkFmt(mannKendall(H.pts), '°C', 2, true) });
+  fig($('fAnom'), { h2: 1, title: `Depuis 1990, ${above} années sur ${since.length} ont été plus chaudes que la moyenne ${GREF[0]}–${GREF[1]}`, sub: `Genève-Cointrin, série homogénéisée · écart de la température annuelle à la moyenne ${GREF[0]}–${GREF[1]} · la ligne est la moyenne des 10 dernières années, année après année`, rows: H.pts.map((d, i) => ({ lab: d.x, v: an[i], txt: sgn(an[i]) + ' °C', tip: `${d.x} : ${sgn(an[i])} °C` })), opts: { col: v => v >= 0 ? 'var(--hot)' : 'var(--cold)', line: tlA, tickEvery: Math.ceil(H.pts.length / (innerWidth < 600 ? 5 : 9)), tick: t => sgn(t) }, col0: 'Année', col1: 'Écart (°C)', h: 280, key: '<div class="key"><span><i style="background:var(--cold)"></i>Plus frais</span><span><i style="background:var(--hot)"></i>Plus chaud</span><span><i style="background:var(--ink);height:2px"></i>Moyenne sur 10 ans</span></div>', note: mkFmt(mannKendall(H.pts), '°C', 2, true) });
 
   // Saisons (moyennes mensuelles officielles)
   const mon = (DATA.monthly[st] || {}).values || {};
@@ -293,7 +287,7 @@ function seriesDesc(k) {
   return out.join(' ; ');
 }
 const RULES = () => [
-  ['Titre de la page 1', `Valeur actuelle de la courbe de tendance de Genève moins la moyenne ${PRE[0]}–${PRE[1]} : « s’est réchauffée de X » si X ≥ 0,3 °C, « s’est refroidie » si X ≤ −0,3 °C, sinon « n’a pas changé de façon nette ». Sans au moins 24 années valides en ${PRE[0]}–${PRE[1]} : pas de chiffre.`],
+  ['Titre de la page 1', `Moyenne des 10 dernières années complètes à Genève moins la moyenne ${PRE[0]}–${PRE[1]} : « plus chaudes de X » si X ≥ 0,3 °C, « plus fraîches » si X ≤ −0,3 °C, sinon « pas de changement net ». Sans au moins 24 années valides en ${PRE[0]}–${PRE[1]} et 8 sur les 10 dernières : pas de chiffre.`],
   ['Graphique des anomalies', `Nombre d’années depuis 1990 au-dessus de la moyenne ${GREF[0]}–${GREF[1]} de Genève, compté dans les données.`],
   ['Ce qui a changé', `Moyenne ${REF[0]}–${REF[1]} (au moins 24 années valides) contre moyenne des 10 dernières années complètes (au moins 8). « En hausse » ou « en baisse » si l’écart atteint 0,3 °C pour une température ; pour les autres indicateurs, au moins 1 unité (0,5 pour ceux affichés avec une décimale) et au moins 10 %. Sinon « peu de changement ».`],
   ['Saisons', `« Nettement plus chaude » si l’écart atteint 0,3 °C ; le titre compte les saisons concernées.`],
@@ -315,7 +309,8 @@ function renderMethode() {
     '<b>Moyenne annuelle de température</b> : valeur officielle publiée par MétéoSuisse (série homogénéisée pour Genève), contrôlée par notre propre recalcul (voir « Validation »).',
     '<b>Comptes de jours, maxima, périodes sèches</b> : calculés à partir des valeurs journalières, avec les seuils du tableau des indicateurs.',
     '<b>Saisons et « Où en est l’année ? »</b> : moyennes mensuelles officielles de MétéoSuisse. L’hiver regroupe décembre de l’année précédente, janvier et février.',
-    `<b>Chiffre principal</b> : valeur actuelle de la courbe de tendance de Genève moins la moyenne ${PRE[0]}–${PRE[1]}. La courbe est un lissage sur 30 ans, comme celle de MétéoSuisse. <b>Méthode provisoire</b> : régression linéaire locale pondérée par une gaussienne de 30 ans de largeur à mi-hauteur ; elle sera remplacée par la méthode exacte de MétéoSuisse, validée en retrouvant leur chiffre suisse. Choix arrêté le 11 décembre 2026, avant les données réelles.`,
+    `<b>Chiffre principal</b> : moyenne des températures annuelles officielles de Genève sur les 10 dernières années complètes, moins leur moyenne ${PRE[0]}–${PRE[1]} (référence préindustrielle de MétéoSuisse). Calcul refaisable au tableur à partir des valeurs téléchargeables. Le chiffre suisse affiché à côté vient de MétéoSuisse, qui utilise une courbe de tendance lissée : les deux ne se comparent qu’en ordre de grandeur.`,
+    '<b>Ligne du graphique des écarts</b> : moyenne glissante sur 10 ans (l’année et les 9 précédentes, au moins 8 valides).',
     '<b>Moyennes par décennie</b> : au moins 8 années valides sur 10 (5 pour la décennie en cours).',
     '<b>Tendance</b> : test non paramétrique de Mann-Kendall (seuil 5 %) et pente de Sen, sur les valeurs annuelles. Marquée « indicative » pour une série non homogénéisée.',
     '<b>Arrondis</b> : uniquement à l’affichage.',
@@ -365,10 +360,10 @@ async function start() {
   LASTFULL = (um === 12 && ud === 31) ? uy : uy - 1;
   REF = DATA.reference.common; NORM = DATA.reference.monthly_normal; PRE = DATA.reference.geneve_preindustrial; GREF = DATA.reference.geneve_wmo;
   RECENT = [LASTFULL - DATA.reference.recent_years + 1, LASTFULL];
-  $('stamp').textContent = `Données MétéoSuisse jusqu’au ${dateFr(until)} · mise à jour automatique chaque jour · toutes les valeurs sont vérifiées contre MétéoSuisse avant publication`;
+  $('stamp').textContent = `Données MétéoSuisse jusqu’au ${dateFr(until)} · mise à jour automatique chaque lundi · toutes les valeurs sont vérifiées contre MétéoSuisse avant publication`;
   {
     const age = (Date.now() - Date.parse(MANIFEST.generated_utc)) / 36e5;
-    if (age > 36) { $('lateTxt').textContent = `Données retardées : dernier calcul validé le ${dateFr(MANIFEST.generated_utc.slice(0, 10))}. Les chiffres restent valables, mais ne sont pas à jour.`; $('late').hidden = false; }
+    if (age > 15 * 24) { $('lateTxt').textContent = `Données retardées : dernier calcul validé le ${dateFr(MANIFEST.generated_utc.slice(0, 10))}. Les chiffres restent valables, mais ne sont pas à jour.`; $('late').hidden = false; }
   }
   $('lnkChangelog').href = REPO + '/blob/main/CHANGELOG.md';
   const sel = $('zone'); sel.innerHTML = DATA.zones.map(z => `<option value="${z.id}">${esc(z.name)} (${esc(z.communes.split(',')[0])}…)</option>`).join('');

@@ -1,24 +1,27 @@
-# Mise à jour quotidienne de Climat La Côte
+# Mise à jour hebdomadaire de Climat La Côte
 #   1. build   : tests, récolte MétéoSuisse, calcul, validation, assemblage du site
 #   2. deploy  : publication sur GitHub Pages, seulement si build a réussi (validation verte)
 #   3. archive : copie des données calculées sur la branche « data », seulement si elles ont changé
 # Si une étape échoue, rien n'est publié : le site en ligne garde la version précédente
-# (et affiche un bandeau « données retardées » au-delà de 36 heures).
-# Heure : 11 h 47 UTC, après le traitement MétéoSuisse de 10 h UTC (minute décalée de l'heure pile,
-# où GitHub retarde les tâches programmées). Lancement manuel possible : Actions → Run workflow.
+#   4. keepalive : réactive ce workflow via l'API GitHub, pour que GitHub ne le désactive pas
+#      après 60 jours sans activité dans le dépôt (règle des dépôts publics), sans faux commit
+# (et affiche un bandeau « données retardées » si le dernier calcul a plus de 15 jours).
+# Rythme : chaque lundi à 11 h 47 UTC. Hebdomadaire suffit : indicateurs annuels et moyennes
+# mensuelles ne changent pas plus souvent. Minute décalée de l'heure pile, où GitHub retarde
+# les tâches programmées. Lancement manuel possible : Actions → Run workflow.
 
-name: Mise à jour quotidienne
+name: Mise à jour hebdomadaire
 
 on:
   schedule:
-    - cron: "47 11 * * *"
+    - cron: "47 11 * * 1"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 concurrency:
-  group: daily
+  group: weekly
   cancel-in-progress: false
 
 jobs:
@@ -118,7 +121,7 @@ jobs:
           cp "$SRC/report/validation.md" validation.md
           printf '%s\n' \
             "# Données calculées de Climat La Côte" "" \
-            "Branche alimentée automatiquement par le workflow « Mise à jour quotidienne »." \
+            "Branche alimentée automatiquement par le workflow « Mise à jour hebdomadaire »." \
             "Un commit est ajouté seulement quand les chiffres changent : l'historique de cette branche" \
             "montre quand et comment chaque valeur a évolué (nouvelle année, révision de MétéoSuisse…)." "" \
             "- climat.json : indicateurs, séries mensuelles, stations, zones, résultats de validation" \
@@ -129,3 +132,16 @@ jobs:
           git commit --quiet -m "Données jusqu'au $(python3 -c 'import json;print(json.load(open("manifest.json"))["data_until"])')"
           git push --quiet origin data
           echo "Nouvelles données archivées sur la branche data."
+
+  keepalive:
+    # indépendant de build : tourne même si le calcul échoue
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write
+    steps:
+      - name: Réactiver ce workflow (remet à zéro le délai de 60 jours d'inactivité)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: gh workflow enable weekly.yml
