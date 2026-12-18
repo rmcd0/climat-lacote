@@ -159,11 +159,11 @@ function renderHier() {
   const z = zOf(), H = headline();
   let t;
   if (!H.ok) t = `Les données disponibles ne couvrent pas assez la période ${PRE[0]}–${PRE[1]} pour mesurer le réchauffement`;
-  else if (H.m10 >= .3) t = `Les dix dernières années ont été <b>${sgn(H.m10)} °C</b> plus chaudes qu’à la fin du XIXᵉ siècle`;
-  else if (H.m10 <= -.3) t = `Les dix dernières années ont été <b>${fmt(-H.m10)} °C</b> plus fraîches qu’à la fin du XIXᵉ siècle`;
-  else t = 'La température des dix dernières années n’a pas changé de façon nette depuis la fin du XIXᵉ siècle';
+  else if (H.m10 >= .3) t = `La région de La Côte s’est réchauffée de <b>${sgn(H.m10)} °C</b> depuis la fin du XIXᵉ siècle`;
+  else if (H.m10 <= -.3) t = `La région de La Côte s’est refroidie de <b>${fmt(-H.m10)} °C</b> depuis la fin du XIXᵉ siècle`;
+  else t = 'La température de La Côte n’a pas changé de façon nette depuis la fin du XIXᵉ siècle';
   $('hTitle').innerHTML = t;
-  $('hFacts').innerHTML = H.ok ? `<span>Genève-Cointrin, station de référence de la région</span><span>Moyenne ${H.first}–${H.last} : <b>${fmt(H.preM + H.m10)} °C</b></span><span>Moyenne ${PRE[0]}–${PRE[1]} : <b>${fmt(H.preM)} °C</b></span><span>Pour comparaison, Suisse entière : <b>+3,0 °C</b> (<a href="https://www.meteoswiss.admin.ch/climate/the-climate-of-switzerland/climate-monitor.html">MétéoSuisse</a>, autre méthode)</span>` : '';
+  $('hFacts').innerHTML = H.ok ? `<span>Moyenne des 10 dernières années comparée à ${PRE[0]}–${PRE[1]}, à Genève-Cointrin, station de référence de la région</span><span>Moyenne ${H.first}–${H.last} : <b>${fmt(H.preM + H.m10)} °C</b></span><span>Moyenne ${PRE[0]}–${PRE[1]} : <b>${fmt(H.preM)} °C</b></span><span>Pour comparaison, Suisse entière : <b>+3,0 °C</b> (<a href="https://www.meteoswiss.admin.ch/climate/the-climate-of-switzerland/climate-monitor.html">MétéoSuisse</a>, autre méthode)</span>` : '';
   $('hLead').textContent = `Chaque bande est une année depuis ${H.pts[0].x} à Genève-Cointrin (série homogénéisée de MétéoSuisse, la plus longue de la région) : bleu plus frais, rouge plus chaud que la moyenne ${GREF[0]}–${GREF[1]}.`;
   const sv = $('stripes'), W = sv.clientWidth, Hh = sv.clientHeight, bw = W / H.pts.length;
   sv.innerHTML = H.pts.map((d, i) => `<rect data-i="${i}" x="${i * bw}" y="0" width="${bw + .6}" height="${Hh}" fill="${RdBu[stripeClass(d.v - H.ref)]}"/>`).join('');
@@ -175,7 +175,7 @@ function renderHier() {
   const kInd = alt > 1000 ? ['temp_moyenne_annuelle', 'jours_ete', 'jours_gel', 'jours_sans_degel', 'ensoleillement_annuel', 'jours_neige_fraiche']
     : ['temp_moyenne_annuelle', 'jours_ete', 'jours_canicule', 'jours_tres_chauds', 'nuits_tropicales', 'jours_gel', 'jours_sans_degel', 'ensoleillement_annuel', 'jours_neige_fraiche'];
   $('kTitle').textContent = `Ce qui a changé depuis ${REF[0]}–${REF[1]}`;
-  $('kSrc').textContent = `Zone ${z.name} · station ${stLbl(st)} · moyenne ${REF[0]}–${REF[1]} comparée à ${RECENT[0]}–${RECENT[1]}`;
+  $('kSrc').textContent = `Zone ${z.name} · station ${stLbl(st)} · moyenne ${REF[0]}–${REF[1]} comparée à ${RECENT[0]}–${RECENT[1]}. Ces écarts portent sur les 30 dernières années seulement ; le réchauffement depuis la fin du XIXᵉ siècle (${PRE[0]}–${PRE[1]}), mesurable uniquement à Genève, est donné en haut de page.`;
   const up = [], dn = [], eq = [], cards = [];
   for (const k of kInd) {
     const p = pick(k, z); if (!p) continue;
@@ -287,7 +287,7 @@ function seriesDesc(k) {
   return out.join(' ; ');
 }
 const RULES = () => [
-  ['Titre de la page 1', `Moyenne des 10 dernières années complètes à Genève moins la moyenne ${PRE[0]}–${PRE[1]} : « plus chaudes de X » si X ≥ 0,3 °C, « plus fraîches » si X ≤ −0,3 °C, sinon « pas de changement net ». Sans au moins 24 années valides en ${PRE[0]}–${PRE[1]} et 8 sur les 10 dernières : pas de chiffre.`],
+  ['Titre de la page 1', `Moyenne des 10 dernières années complètes à Genève moins la moyenne ${PRE[0]}–${PRE[1]} : « s’est réchauffée de X » si X ≥ 0,3 °C, « s’est refroidie » si X ≤ −0,3 °C, sinon « n’a pas changé de façon nette ». Sans au moins 24 années valides en ${PRE[0]}–${PRE[1]} et 8 sur les 10 dernières : pas de chiffre.`],
   ['Graphique des anomalies', `Nombre d’années depuis 1990 au-dessus de la moyenne ${GREF[0]}–${GREF[1]} de Genève, compté dans les données.`],
   ['Ce qui a changé', `Moyenne ${REF[0]}–${REF[1]} (au moins 24 années valides) contre moyenne des 10 dernières années complètes (au moins 8). « En hausse » ou « en baisse » si l’écart atteint 0,3 °C pour une température ; pour les autres indicateurs, au moins 1 unité (0,5 pour ceux affichés avec une décimale) et au moins 10 %. Sinon « peu de changement ».`],
   ['Saisons', `« Nettement plus chaude » si l’écart atteint 0,3 °C ; le titre compte les saisons concernées.`],

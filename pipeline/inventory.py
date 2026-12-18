@@ -229,6 +229,10 @@ def run() -> int:
         with open(summary, "a", encoding="utf-8") as f:
             f.write(md)
     print(md)
+    # Inventaire détaillé des scénarios CH2025 (téléchargement et lecture des séries)
+    if "--sans-ch2025" not in sys.argv:
+        from pipeline import ch2025
+        ch2025.run()
     return 0
 
 
