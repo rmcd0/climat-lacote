@@ -25,6 +25,23 @@ manual_era_until = 1980
 geneve_long_series_start = 1864
 
 # ---------------------------------------------------------------------------
+# Révisions MétéoSuisse en cours
+# Cas : MétéoSuisse révise une série, mais tous ses fichiers ne sont pas mis à jour en même temps.
+# L'exception vaut pour UN fichier précis, reconnu à son empreinte SHA-256. Dès que MétéoSuisse le remplace
+# (au plus tard, en principe, à la mise à jour annuelle), elle expire d'elle-même : le contrôle redevient
+# strict, et tout écart restant bloque la publication. « revision_max_diff » (dans validate) borne les écarts
+# admis entre-temps, pour qu'une vraie erreur de lecture bloque quand même.
+# ---------------------------------------------------------------------------
+
+[revisions.gve_2026_12]
+collection = "nbcn"
+station = "GVE"
+file = "d_historical"
+sha256 = "6e0ca62d3bd6c67e06a2e7fff56cda4034348538d9b785d05d90c47ce8a0ef39"   # version du 18.02.2026
+since = "2026-12-25"
+reason = "valeurs annuelles révisées par MétéoSuisse, historique journalier pas encore mis à jour"
+
+# ---------------------------------------------------------------------------
 # Température
 # ---------------------------------------------------------------------------
 
@@ -51,6 +68,8 @@ validate = [
   { station = "DOL", collection = "smn", param = "tre200y0", tolerance = 0.15, recompute = { collection = "smn", param = "tre200d0", start = 1973 } },
 ]
 
+# Comptes de jours de Genève : valeurs annuelles officielles, utilisées telles quelles (« yearly ») depuis
+# le 30.12.2026. Nous les recalculons toujours depuis les jours, comme contrôle, à l'unité près.
 [[indicators]]
 id = "jours_ete"
 name = "Jours d'été (maximum ≥ 25 °C)"
@@ -58,11 +77,11 @@ unit = "jours"
 aggregation = "count"
 condition = { var = "tmax", op = ">=", threshold = 25.0 }
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1959, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths25xy0", start = 1959, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
   { station = "DOL", collection = "smn",  param = "tre200dx", start = 1973 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths25xy0", tolerance = 0 }
+validate = { station = "GVE", collection = "nbcn", param = "ths25xy0", tolerance = 0, recompute = { collection = "nbcn", param = "ths200dx", start = 1959 }, revision = "gve_2026_12", revision_max_diff = 5 }
 
 [[indicators]]
 id = "jours_canicule"
@@ -71,11 +90,11 @@ unit = "jours"
 aggregation = "count"
 condition = { var = "tmax", op = ">=", threshold = 30.0 }
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1959, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths30xy0", start = 1959, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
   { station = "DOL", collection = "smn",  param = "tre200dx", start = 1973 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths30xy0", tolerance = 0 }
+validate = { station = "GVE", collection = "nbcn", param = "ths30xy0", tolerance = 0, recompute = { collection = "nbcn", param = "ths200dx", start = 1959 }, revision = "gve_2026_12", revision_max_diff = 5 }
 
 [[indicators]]
 id = "jours_tres_chauds"
@@ -84,10 +103,10 @@ unit = "jours"
 aggregation = "count"
 condition = { var = "tmax", op = ">=", threshold = 35.0 }
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1970, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths35xy0", start = 1970, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths35xy0", tolerance = 0 }
+validate = { station = "GVE", collection = "nbcn", param = "ths35xy0", tolerance = 0, recompute = { collection = "nbcn", param = "ths200dx", start = 1970 }, revision = "gve_2026_12", revision_max_diff = 5 }
 
 [[indicators]]
 id = "nuits_tropicales"
@@ -96,10 +115,10 @@ unit = "nuits"
 aggregation = "count"
 condition = { var = "tmin", op = ">=", threshold = 20.0 }
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200dn", start = 1959, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths20ny0", start = 1959, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200dn", start = 1965 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths20ny0", tolerance = 0 }
+validate = { station = "GVE", collection = "nbcn", param = "ths20ny0", tolerance = 0, recompute = { collection = "nbcn", param = "ths200dn", start = 1959 }, revision = "gve_2026_12", revision_max_diff = 5 }
 
 [[indicators]]
 id = "jours_gel"
@@ -108,11 +127,11 @@ unit = "jours"
 aggregation = "count"
 condition = { var = "tmin", op = "<", threshold = 0.0 }
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200dn", start = 1959, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths00ny0", start = 1959, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200dn", start = 1965 },
   { station = "DOL", collection = "smn",  param = "tre200dn", start = 1973 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths00ny0", tolerance = 0 }
+validate = { station = "GVE", collection = "nbcn", param = "ths00ny0", tolerance = 0, recompute = { collection = "nbcn", param = "ths200dn", start = 1959 }, revision = "gve_2026_12", revision_max_diff = 15 }
 
 [[indicators]]
 id = "jours_sans_degel"
@@ -121,11 +140,11 @@ unit = "jours"
 aggregation = "count"
 condition = { var = "tmax", op = "<", threshold = 0.0 }
 series = [
-  { station = "GVE", collection = "nbcn", param = "ths200dx", start = 1959, homogeneous = true },
+  { station = "GVE", collection = "nbcn", param = "ths00xy0", start = 1959, homogeneous = true, yearly = true },
   { station = "CGI", collection = "smn",  param = "tre200dx", start = 1965 },
   { station = "DOL", collection = "smn",  param = "tre200dx", start = 1973 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "ths00xy0", tolerance = 0 }
+validate = { station = "GVE", collection = "nbcn", param = "ths00xy0", tolerance = 0, recompute = { collection = "nbcn", param = "ths200dx", start = 1959 }, revision = "gve_2026_12", revision_max_diff = 5 }
 
 # ---------------------------------------------------------------------------
 # Ensoleillement
@@ -200,12 +219,14 @@ condition = { var = "precip", op = "<", threshold = 1.0 }
 # tombent juste, quelle que soit la source (réseau manuel ou station automatique).
 # Les 4 écarts restants (1960, 1971, 1980, 1985) sont anciens : MétéoSuisse calcule sur la pluie
 # journalière homogénéisée, non publiée ; des valeurs proches du seuil de 1 mm basculent.
+# Trois autres (2003, 2013, 2019) sont apparus avec la révision officielle du 25.12.2026, qui a aussi changé
+# le cumul annuel de pluie homogénéisé de Genève.
 run_boundary = "split"
 series = [
   { station = "GVE", collection = "nime", param = "rre150d0", start = 1959 },
   { station = "CGI", collection = "smn",  param = "rre150d0", start = 1965 },
 ]
-validate = { station = "GVE", collection = "nbcn", param = "rhsdryyx", tolerance = 0, known_differences = { 1960 = "pluie homogénéisée non publiée", 1971 = "pluie homogénéisée non publiée", 1980 = "pluie homogénéisée non publiée", 1985 = "pluie homogénéisée non publiée" } }
+validate = { station = "GVE", collection = "nbcn", param = "rhsdryyx", tolerance = 0, known_differences = { 1960 = "pluie homogénéisée non publiée", 1971 = "pluie homogénéisée non publiée", 1980 = "pluie homogénéisée non publiée", 1985 = "pluie homogénéisée non publiée", 2003 = "pluie homogénéisée non publiée", 2013 = "pluie homogénéisée non publiée", 2019 = "pluie homogénéisée non publiée" } }
 
 # ---------------------------------------------------------------------------
 # Neige (relevés manuels de neige fraîche, 6 h UTC)

@@ -307,7 +307,8 @@ function renderMethode() {
     `<b>Références</b> : ${REF[0]}–${REF[1]} pour comparer les trois zones (seule période de 30 ans commune, après le passage aux mesures automatiques) ; pour Genève seulement, ${PRE[0]}–${PRE[1]} (référence préindustrielle de MétéoSuisse) et ${GREF[0]}–${GREF[1]} ; normale mensuelle ${NORM[0]}–${NORM[1]}.`,
     `<b>« Maintenant »</b> : moyenne des 10 dernières années complètes (${RECENT[0]}–${RECENT[1]}).`,
     '<b>Moyenne annuelle de température</b> : valeur officielle publiée par MétéoSuisse (série homogénéisée pour Genève), contrôlée par notre propre recalcul (voir « Validation »).',
-    '<b>Comptes de jours, maxima, périodes sèches</b> : calculés à partir des valeurs journalières, avec les seuils du tableau des indicateurs.',
+    '<b>Comptes de jours</b> : à Genève, pour la température, valeurs annuelles officielles de MétéoSuisse (série homogénéisée), contrôlées par notre recalcul ; ailleurs, et pour la pluie et la neige, calculés à partir des valeurs journalières, avec les seuils du tableau des indicateurs.',
+    '<b>Maxima et périodes sèches</b> : calculés à partir des valeurs journalières.',
     '<b>Saisons et « Où en est l’année ? »</b> : moyennes mensuelles officielles de MétéoSuisse. L’hiver regroupe décembre de l’année précédente, janvier et février.',
     `<b>Chiffre principal</b> : moyenne des températures annuelles officielles de Genève sur les 10 dernières années complètes, moins leur moyenne ${PRE[0]}–${PRE[1]} (référence préindustrielle de MétéoSuisse). Calcul refaisable au tableur à partir des valeurs téléchargeables. Le chiffre suisse affiché à côté vient de MétéoSuisse, qui utilise une courbe de tendance lissée : les deux ne se comparent qu’en ordre de grandeur.`,
     '<b>Ligne du graphique des écarts</b> : moyenne glissante sur 10 ans (l’année et les 9 précédentes, au moins 8 valides).',
@@ -316,9 +317,11 @@ function renderMethode() {
     '<b>Arrondis</b> : uniquement à l’affichage.',
   ].map(x => `<li>${x}</li>`).join('');
   const V = DATA.validations;
-  $('valTbl').innerHTML = '<tr><th>Indicateur (station)</th><th>Valeur officielle</th><th>Années</th><th>Tolérance</th><th>Écarts</th><th>Écarts connus</th><th>Résultat</th></tr>' + Object.entries(V).map(([k, v]) => `<tr><td>${esc(k.replace(/^(\w+)/, m => IND(m) ? IND(m).name : m))}</td><td><code>${esc(v.param)}</code></td><td>${v.first ?? '–'}–${v.last ?? '–'} (${v.years_compared})</td><td>${v.tolerance}</td><td>${v.mismatches}</td><td>${v.known_differences.length}</td><td class="${v.ok ? 'ok' : 'ko'}">${v.ok ? 'conforme' : 'écart'}</td></tr>`).join('');
+  $('valTbl').innerHTML = '<tr><th>Indicateur (station)</th><th>Valeur officielle</th><th>Années</th><th>Tolérance</th><th>Écarts</th><th>Écarts connus</th><th>Résultat</th></tr>' + Object.entries(V).map(([k, v]) => `<tr><td>${esc(k.replace(/^(\w+)/, m => IND(m) ? IND(m).name : m))}</td><td><code>${esc(v.param)}</code></td><td>${v.first ?? '–'}–${v.last ?? '–'} (${v.years_compared})</td><td>${v.tolerance}</td><td>${v.mismatches + (v.pending || 0)}</td><td>${v.known_differences.length}</td><td class="${v.ok ? (v.pending ? '' : 'ok') : 'ko'}">${v.ok ? (v.pending ? 'révision en cours' : 'conforme') : 'écart'}</td></tr>`).join('');
   const kd = Object.entries(V).flatMap(([k, v]) => v.known_differences.map(d => ({ k, ...d })));
   $('valKnown').innerHTML = kd.length ? `<p class="note">Écarts connus et expliqués : ${kd.map(d => `${d.year} (nous ${fmt(d.ours, 0)}, MétéoSuisse ${fmt(d.official, 0)})`).join(', ')}. Raison : ${esc(kd[0].reason)}.</p>` : '';
+  const pend = Object.values(V).filter(v => v.pending);
+  if (pend.length) $('valKnown').innerHTML += `<p class="note"><b>Révision en cours</b> depuis le ${dateFr(pend[0].pending_since)} : ${esc(pend[0].pending_reason)}. Pour les indicateurs marqués ainsi, le site affiche la valeur officielle révisée ; notre recalcul diffère encore. Le contrôle strict reprend automatiquement dès que MétéoSuisse met à jour ce fichier.</p>`;
   $('ruleTbl').innerHTML = '<tr><th>Où</th><th>Règle</th></tr>' + RULES().map(([a, b]) => `<tr><td>${a}</td><td>${esc(b)}</td></tr>`).join('');
   const keys = order();
   if (!keys.includes(mInd)) mInd = keys[0];

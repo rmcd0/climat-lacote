@@ -6,6 +6,7 @@ et « y » (annuel). On les télécharge une fois par exécution, dans data/raw/
 
 from __future__ import annotations
 
+import hashlib
 import tomllib
 from datetime import date
 from pathlib import Path
@@ -76,6 +77,13 @@ class DataStore:
                 rows.extend(read_csv(f))
             self._rows[k] = rows
         return self._rows[k]
+
+    def sha256(self, key: str, station: str, suffix: str) -> str:
+        """Empreinte du fichier réellement lu (suffix : d_historical, d_recent, m ou y)."""
+        for f in self._files(key, station, "d" if suffix.startswith("d_") else suffix):
+            if f.stem.endswith(f"_{suffix}"):
+                return hashlib.sha256(f.read_bytes()).hexdigest()
+        raise FileNotFoundError(f"{key}/{station}/{suffix}")
 
     # -- séries ---------------------------------------------------------------
 

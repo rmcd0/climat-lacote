@@ -166,6 +166,20 @@ def compare(ours: dict[int, float], official: dict[int, float], tolerance: float
     }
 
 
+def apply_revision(cmp: dict, revision: dict, sha256: str, max_diff: float) -> dict:
+    """Révision MétéoSuisse en cours : tant que le fichier désigné est celui d'avant la révision (même
+    empreinte), les écarts jusqu'à max_diff sont signalés (« pending ») sans bloquer. Au-delà, ou dès que
+    le fichier a changé, la comparaison stricte s'applique."""
+    if sha256 != revision["sha256"]:
+        return {**cmp, "revision_expired": True}
+    pending = [d for d in cmp["mismatches"] if abs(d["diff"]) <= max_diff]
+    left = [d for d in cmp["mismatches"] if abs(d["diff"]) > max_diff]
+    if not pending:
+        return cmp
+    return {**cmp, "mismatches": left, "ok": bool(cmp["years_compared"]) and not left,
+            "pending": pending, "pending_since": revision["since"], "pending_reason": revision["reason"]}
+
+
 # ---------------------------------------------------------------------------
 # Exécution
 # ---------------------------------------------------------------------------
@@ -259,8 +273,12 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
                     ours = res["series"].get(v["station"], {}).get("values", {})
                 official = store.yearly(v["collection"], v["station"], v["param"])
                 known = {int(k): r for k, r in v.get("known_differences", {}).items()}
-                validations[vkey] = {"station": v["station"], "param": v["param"],
-                                     **compare(ours, official, v["tolerance"], known)}
+                cmp = compare(ours, official, v["tolerance"], known)
+                if "revision" in v:
+                    rev = cfg["revisions"][v["revision"]]
+                    cmp = apply_revision(cmp, rev, store.sha256(rev["collection"], rev["station"], rev["file"]),
+                                         v["revision_max_diff"])
+                validations[vkey] = {"station": v["station"], "param": v["param"], **cmp}
             except (FileNotFoundError, OSError, ValueError) as e:
                 errors.append(f"{vkey}/validation: {e}")
                 validations[vkey] = {"station": v["station"], "param": v["param"], "ok": False, "error": str(e)}
@@ -297,7 +315,9 @@ def run(store: DataStore | None = None, today: date | None = None) -> int:
         k: {"station": v["station"], "param": v["param"], "ok": v.get("ok", False),
             "first": v.get("first"), "last": v.get("last"), "years_compared": v.get("years_compared", 0),
             "tolerance": v.get("tolerance"), "mismatches": len(v.get("mismatches", [])),
-            "known_differences": v.get("known_differences", [])}
+            "known_differences": v.get("known_differences", []),
+            **({"pending": len(v["pending"]), "pending_since": v["pending_since"],
+                "pending_reason": v["pending_reason"]} if v.get("pending") else {})}
         for k, v in validations.items()
     }
     out["order"] = [i["id"] for i in cfg["indicators"]]  # ordre d'affichage = ordre de indicators.toml
@@ -343,17 +363,28 @@ def report_md(out: dict, validations: dict, errors: list[str], diagnostics: dict
     if errors:
         L += ["## Erreurs", ""] + [f"- {e}" for e in errors] + [""]
     L += ["## Validation contre les valeurs officielles MétéoSuisse", "",
-          "| Indicateur | Officiel | Années comparées | Tolérance | Écarts | Écarts connus | Résultat |",
-          "|---|---|---|---|---|---|---|"]
+          "| Indicateur | Officiel | Années comparées | Tolérance | Écarts | Écarts connus | Révision en cours | Résultat |",
+          "|---|---|---|---|---|---|---|---|"]
     for iid, v in validations.items():
         if "error" in v:
-            L.append(f"| {iid} | `{v['param']}` | — | — | — | — | erreur : {v['error']} |")
+            L.append(f"| {iid} | `{v['param']}` | — | — | — | — | — | erreur : {v['error']} |")
             continue
         span = f"{v['first']}–{v['last']} ({v['years_compared']})" if v["years_compared"] else "aucune"
         L.append(f"| {iid} | `{v['param']}` | {span} | {v['tolerance']} | {len(v['mismatches'])} | "
-                 f"{len(v.get('known_differences', []))} | {'OK' if v['ok'] else 'ÉCHEC'} |")
+                 f"{len(v.get('known_differences', []))} | {len(v.get('pending', []))} | "
+                 f"{'ÉCHEC' if not v['ok'] else 'OK, révision en cours' if v.get('pending') else 'OK'} |")
     L.append("")
+    if any(v.get("revision_expired") for v in validations.values()):
+        L += ["**Le fichier journalier concerné par une révision en cours a été remplacé par MétéoSuisse : contrôle "
+              "strict rétabli.** Si tout est OK, retirer la révision de `config/indicators.toml`. Sinon, "
+              "examiner les écarts ci-dessous.", ""]
     for iid, v in validations.items():
+        if v.get("pending"):
+            L += [f"### Révision en cours : {iid}", "",
+                  f"Depuis le {v['pending_since']} : {v['pending_reason']}. Le site affiche l'officiel.", "",
+                  "| Année | Recalcul | Officiel | Différence |", "|---|---|---|---|"]
+            L += [f"| {m['year']} | {m['ours']} | {m['official']} | {m['diff']:+} |" for m in v["pending"]]
+            L.append("")
         if v.get("known_differences"):
             L += [f"### Écarts connus : {iid}", "", "| Année | Nous | Officiel | Raison |", "|---|---|---|---|"]
             L += [f"| {m['year']} | {m['ours']} | {m['official']} | {m['reason']} |" for m in v["known_differences"]]

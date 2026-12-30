@@ -50,6 +50,18 @@ class TestConfig(unittest.TestCase):
                 if s.get("homogeneous"):
                     self.assertIn(s["collection"], ("nbcn", "nbcn_precip"), i["id"])
 
+    def test_revisions_defined(self):
+        for i in self.ind["indicators"]:
+            val = i.get("validate", [])
+            for v in val if isinstance(val, list) else [val]:
+                if "recompute" in v:
+                    self._check_series(i["id"], {**v["recompute"], "station": v["station"]})
+                if "revision" in v:
+                    rev = self.ind["revisions"][v["revision"]]
+                    self.assertRegex(rev["sha256"], r"^[0-9a-f]{64}$")
+                    self.assertIn(rev["file"], self.sources[rev["collection"]]["files"])
+                    self.assertGreater(v["revision_max_diff"], 0, i["id"])
+
     def test_zone_stations_harvested(self):
         harvested = {st for c in self.sources.values() for st in c["stations"]}
         for z in self.zones["zones"]:

@@ -2,6 +2,14 @@
 
 Chaque décision de méthode, de source ou de calcul est datée ici, avec sa raison. Les changements de chiffres dus aux données elles-mêmes (nouvelle année, révision de MétéoSuisse) sont visibles dans l'historique de la branche [`data`](../../commits/data).
 
+## 2026-12-30 — Révision des séries de Genève par MétéoSuisse
+
+- Constat : le run du 28 décembre a échoué à la validation. Le fichier annuel homogénéisé de Genève, mis à jour le 25 décembre, contient des valeurs passées révisées ; l'historique journalier date toujours du 18 février. Les deux ne concordent plus (jours de gel : environ 6 de plus par an dans l'officiel jusqu'en 2021, 13 au maximum). Interprétation à confirmer par MétéoSuisse : nouvelle homogénéisation.
+- Décision : les 6 comptes de jours de température de Genève utilisent les **valeurs annuelles officielles**, comme la température moyenne. Le recalcul depuis les jours reste un contrôle, à l'unité près.
+- Exception temporaire `gve_2026_12` : les écarts sont signalés sans bloquer tant que l'historique journalier est exactement le fichier du 18 février (empreinte SHA-256), dans une limite de 15 jours pour le gel et de 5 pour les autres. Dès que MétéoSuisse le remplace, le contrôle strict revient de lui-même.
+- Période sèche : 3 écarts connus ajoutés (2003, 2013, 2019), même raison que les 4 autres.
+- Cumul annuel de pluie de Genève : valeurs officielles révisées reprises telles quelles (environ −6 % avant 2010, +6 % de 2011 à 2021). L'écart entre 2016–2025 et 1981–2010 passe de −15,5 % à −7 %.
+
 ## 2026-12-17 — Sobriété et simplification
 
 - Mise à jour **hebdomadaire** (lundi, 11 h 47 UTC) au lieu de quotidienne : les indicateurs annuels et les moyennes mensuelles ne changent pas plus souvent. Bandeau « données retardées » après 15 jours (deux passages manqués) au lieu de 36 heures. Workflow renommé `weekly.yml`.

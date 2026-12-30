@@ -3,7 +3,7 @@
 import unittest
 from datetime import date, timedelta
 
-from pipeline.compute import aggregate, compare, period_of
+from pipeline.compute import aggregate, apply_revision, compare, period_of
 
 
 def year_series(y: int, value=10.0) -> dict:
@@ -107,6 +107,32 @@ class TestCompare(unittest.TestCase):
     def test_tolerance(self):
         self.assertTrue(compare({2000: 10.04}, {2000: 10.0}, tolerance=0.05)["ok"])
         self.assertFalse(compare({}, {2000: 10.0}, tolerance=0.05)["ok"])  # rien à comparer = échec
+
+
+class TestRevision(unittest.TestCase):
+    REV = {"sha256": "aa", "since": "2026-12-25", "reason": "raison"}
+
+    def cmp(self, ours=75):
+        return compare({1968: ours, 1969: 10}, {1968: 88, 1969: 10}, tolerance=0)
+
+    def test_same_file_reports_without_blocking(self):
+        r = apply_revision(self.cmp(), self.REV, "aa", 15)
+        self.assertTrue(r["ok"])
+        self.assertEqual((len(r["pending"]), r["mismatches"]), (1, []))
+
+    def test_new_file_restores_strict_check(self):
+        r = apply_revision(self.cmp(), self.REV, "bb", 15)
+        self.assertFalse(r["ok"])
+        self.assertTrue(r["revision_expired"])
+        self.assertTrue(apply_revision(self.cmp(88), self.REV, "bb", 15)["ok"])  # fichiers de nouveau cohérents
+
+    def test_large_difference_still_blocks(self):
+        r = apply_revision(self.cmp(10), self.REV, "aa", 15)
+        self.assertFalse(r["ok"])
+        self.assertEqual(len(r["mismatches"]), 1)
+
+    def test_nothing_compared_still_fails(self):
+        self.assertFalse(apply_revision(compare({}, {1968: 1}, 0), self.REV, "aa", 15)["ok"])
 
 
 if __name__ == "__main__":
